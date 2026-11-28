@@ -113,7 +113,12 @@ export function scanText(text, hashes = new Set()) {
 }
 function git(root, args) {
   const safeRoot = path.resolve(root);
-  return spawnSync(GIT, ['-C', safeRoot, ...args], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, env: { ...process.env, PATH: SAFE_PATH_ENV } });
+  try {
+    if (!fs.statSync(safeRoot).isDirectory()) return { status: 1, stdout: '' };
+  } catch {
+    return { status: 1, stdout: '' };
+  }
+  return spawnSync(GIT, args, { cwd: safeRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, env: { ...process.env, PATH: SAFE_PATH_ENV } });
 }
 export function gate(root = process.cwd(), { extraList, output = console.log } = {}) {
   root = path.resolve(root);
