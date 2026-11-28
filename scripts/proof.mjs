@@ -5,7 +5,7 @@ import { performance } from 'node:perf_hooks';
 import { root } from '../src/paths.mjs';
 import { captured, readJSON } from '../src/util.mjs';
 
-const measured = '2026-10-25', expires = '2027-01-25';
+const measured = '2026-11-28', expires = '2027-02-28';
 const rows = [];
 const record = (id, claim, value, unit, how) => rows.push({ id, claim, value, unit, measured, expires, how });
 function recordBenchmark() {
@@ -53,7 +53,7 @@ try {
     fs.writeFileSync(proofPath, `${JSON.stringify({ version: 1, rows }, null, 2)}\n`);
     console.log('Wrote dependency proof; run node scripts/proof.mjs for all measurements.');
   } else {
-    const isolation = process.env.LBU_TEST_ISOLATION;
+    const isolation = process.env.LBU_TEST_ISOLATION ?? (Number(process.versions.node.split('.')[0]) >= 22 ? 'none' : '');
     let args = ['--test', ...(isolation === 'none' ? ['--experimental-test-isolation=none', ...fs.readdirSync(path.join(root, 'test')).filter(f => f.endsWith('.test.mjs')).sort().map(f => `test/${f}`)] : ['test/'])];
     let tests = captured(process.execPath, args, { cwd: root, timeout: 600000, env: { ...process.env, LBU_PROOF_RUNNING: '1' } });
     if (tests.error) throw tests.error;

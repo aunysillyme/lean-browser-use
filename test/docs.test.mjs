@@ -294,14 +294,14 @@ test('repository settings prepare the public flip and release environment', () =
   assert.ok(!text.includes(String.fromCodePoint(0x2014)));
   assert.ok(text.includes(`Description: ${pkg.description}\n`));
   assert.ok(text.includes(`Homepage: ${pkg.homepage}\n`));
-  const topics = ['ai-agents', 'browser-automation', 'browser-use', 'claude-code', 'claude-in-chrome', 'context-window', 'hooks', 'llm-cost', 'mcp', 'subagent', 'token-efficiency', 'web-scraping'];
+  const topics = ["agent-skills","ai-agents","browser-automation","browser-use","cdp","claude-code","claude-code-hooks","claude-in-chrome","claude-skills","cli","context-window","cost-optimization","hooks","llm-cost","mcp","playwright","subagent","token-efficiency","web-automation","web-scraping"];
   assert.deepEqual(text.match(/^Topics: (.+)$/m)[1].split(', '), topics);
   assert.deepEqual(pkg.keywords.filter(keyword => topics.includes(keyword)).sort(), topics);
   assert.deepEqual(JSON.parse(text.match(/^\{"names":\[.+\]\}$/m)[0]).names, topics);
   for (const value of ['REPO=aunysillyme/lean-browser-use', 'gh api users/aunysillyme --jq .id', 'gh api --method PUT "repos/$REPO/environments/release"', 'gh api --method POST "repos/$REPO/environments/release/deployment-branch-policies"', "-f name='v*' -f type=tag", '"reviewers":[{"type":"User","id":$REVIEWER_ID}]', '"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}', 'Workflow filename | release.yml', 'Environment | release', 'npm view lean-browser-use dist.integrity']) assert.ok(text.includes(value), value);
   const rows = text.slice(text.indexOf('| Setting |'), text.indexOf('Set the repository')).trim().split('\n').slice(2);
   assert.ok(rows.length >= 8);
-  assert.match(text, /read back on 2026-11-10/);
+  assert.match(text, /read back on 2026-11-28/);
   for (const setting of ['Private vulnerability reporting', 'Secret scanning and push protection', 'Dependabot alerts and security updates', 'CodeQL default setup', 'Main branch protection', 'Release tag ruleset', 'Actions policy', 'Default workflow token']) {
     const row = rows.find(line => line.startsWith(`| ${setting} |`));
     assert.ok(row && !row.includes('to be read back'), setting);

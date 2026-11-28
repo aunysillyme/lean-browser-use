@@ -383,7 +383,8 @@ export function buildSite({ root = fileURLToPath(new URL('..', import.meta.url))
   validatePages(facts);
   const drift = copyPinFailures(readPins(root), { headlineSource: facts.lead, headline: content.headline, installCommand: content.install.command, description: content.documents.landing.description });
   requireValue(drift.length === 0, drift.join('; '));
-  commit ||= process.env.VERCEL_GIT_COMMIT_SHA || execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const gitBin = ['/usr/bin/git', '/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(existsSync) || 'git';
+  commit ||= process.env.VERCEL_GIT_COMMIT_SHA || execFileSync(gitBin, ['-C', resolve(root), 'rev-parse', 'HEAD'], { encoding: 'utf8', env: { ...process.env, PATH: '/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin' } }).trim();
   requireValue(/^[a-f0-9]{40}$/i.test(commit), 'Expected a full source commit SHA');
   const documents = pages.map(page => ({ page, html: template(root, page, page.route === '/' ? landingBody(root, facts) : documentBody(page, docsBody(root, page, facts), commit, buildTime), facts, live, commit) }));
   validateRendered(documents, facts);

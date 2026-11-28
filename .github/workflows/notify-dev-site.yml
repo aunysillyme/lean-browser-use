@@ -12,6 +12,7 @@ permissions: {}
 jobs:
   notify:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Trigger the dev site build
         env:
@@ -21,7 +22,7 @@ jobs:
             echo "::notice::DEV_SITE_DEPLOY_HOOK is empty. Skipping the dev site build."
             exit 0
           fi
-          if ! curl --silent --output /dev/null --fail --retry 3 --max-time 30 --request POST "$DEV_SITE_DEPLOY_HOOK"; then
+          if ! curl --proto =https --tlsv1.2 --silent --output /dev/null --fail --retry 3 --max-time 30 --request POST "$DEV_SITE_DEPLOY_HOOK"; then
             echo "::error::The dev site deployment hook request failed."
             exit 1
           fi

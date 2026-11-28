@@ -45,3 +45,4 @@ Two measured runs cost 3.15% and 25.26% less with the package at list API prices
 - [lean-computer-use: Background Mac computer control for AI agents: desk tools, a fresh runner subagent, retry guards and a transcript token meter, installed with one command](https://github.com/aunysillyme/lean-computer-use)
 - [decompose: Task planner and wave checker for AI coding agents: splits prompts into checkable units and parallel waves, rejecting cycles and overlapping writes](https://github.com/aunysillyme-dev/aunx-decompose)
 - [aunx-skills: Ten standalone agent skills for Claude Code, Codex, Cursor and Gemini CLI: full output keeper, number guard, docs fetch ladder, rename sweep and more](https://github.com/aunysillyme-dev/aunx-skills)
+- [stack: AI tools list for everything you build with AI: curated stacks of tools, models and workflows as open JSON. Video and design live, more coming.](https://github.com/aunysillyme-dev/stack)

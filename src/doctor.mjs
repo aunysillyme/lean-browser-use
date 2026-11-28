@@ -30,9 +30,9 @@ export function doctor(options = {}) {
         const found = (settings.hooks?.[entry.event] || []).some(e => e.matcher === entry.matcher && e.hooks.some(h => h.command === entry.hook.command));
         add(`registration:${entry.event}:${entry.matcher || '*'}`, found ? 'ok' : 'error', found ? 'Registered.' : 'Hook registration missing.');
       }
+      const wantedCommands = new Set(Object.values(registrations(cfg)).flatMap(items => items.flatMap(item => item.hooks.map(h => h.command))));
       for (const entries of Object.values(settings.hooks || {})) for (const entry of entries) for (const hook of entry.hooks.filter(ownedHook)) {
-        const wanted = Object.values(registrations(cfg)).flatMap(items => items.flatMap(item => item.hooks));
-        const known = wanted.some(item => item.command === hook.command);
+        const known = wantedCommands.has(hook.command);
         const targetExists = manifest.files.some(item => item.path.endsWith('.sh') && hook.command.includes(item.path) && exists(safePath(cfg, item.path)));
         add('hook-target', known && targetExists ? 'ok' : 'error', known && targetExists ? 'Known hook command points at an existing file.' : 'Unknown or missing owned hook target.');
       }

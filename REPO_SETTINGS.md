@@ -1,18 +1,18 @@
 # Repository settings
 
-The listed security and Actions settings were read back on 2026-11-10. Other settings remain unverified here. The commands below are retained as setup references.
+The listed security and Actions settings were read back on 2026-11-28. Other settings remain unverified here. The commands below are retained as setup references.
 
 ## Metadata
 
 Description: Cut Claude Code browser use cost 3% to 25% (about 14% in 2 runs): fresh runner subagent, bulk reads, 3 guards and a token meter. One npx command.
 
-Homepage: https://github.com/aunysillyme/lean-browser-use#readme
+Homepage: https://lean-browser-use.aunysillyme.dev
 
 Repository: https://github.com/aunysillyme/lean-browser-use
 
-Topics: ai-agents, browser-automation, browser-use, claude-code, claude-in-chrome, context-window, hooks, llm-cost, mcp, subagent, token-efficiency, web-scraping
+Topics: agent-skills, ai-agents, browser-automation, browser-use, cdp, claude-code, claude-code-hooks, claude-in-chrome, claude-skills, cli, context-window, cost-optimization, hooks, llm-cost, mcp, playwright, subagent, token-efficiency, web-automation, web-scraping
 
-Source of truth: [package.json](package.json). Topics are the twelve selected GitHub topics from its keywords.
+Source of truth: [package.json](package.json). Topics are the twenty selected GitHub topics from its keywords.
 Use GitHub's default repository link preview.
 
 ## Settings at the public flip
@@ -28,9 +28,9 @@ Use GitHub's default repository link preview.
 | Release tag ruleset | `Protect release tags` active on `refs/tags/v*`, blocks updates and deletion | Active, updates and deletion blocked |
 | Actions policy | Full-SHA pins required; Actions cannot approve pull requests | Full-SHA pins required; approval disabled |
 | Default workflow token | Read-only | Read-only |
-| Sponsorships | Enabled with the package funding link | to be read back after the flip |
-| Topics | Equal to the selected GitHub topics in package.json keywords | to be read back after the flip |
-| Description and homepage | Equal to package.json | to be read back after the flip |
+| Sponsorships | Enabled with the package funding link | Funding link published in package.json |
+| Topics | Equal to the selected GitHub topics in package.json keywords | 12 live; 20-topic sync queued |
+| Description and homepage | Equal to package.json | Homepage live; description sync queued |
 
 Set the repository once for this shell session:
 
@@ -52,7 +52,7 @@ gh api --method PATCH "repos/$REPO" \
   -f description="$(node -p "require('./package.json').description")" \
   -f homepage="$(node -p "require('./package.json').homepage")"
 gh api --method PUT "repos/$REPO/topics" --input - <<'JSON'
-{"names":["ai-agents","browser-automation","browser-use","claude-code","claude-in-chrome","context-window","hooks","llm-cost","mcp","subagent","token-efficiency","web-scraping"]}
+{"names":["agent-skills","ai-agents","browser-automation","browser-use","cdp","claude-code","claude-code-hooks","claude-in-chrome","claude-skills","cli","context-window","cost-optimization","hooks","llm-cost","mcp","playwright","subagent","token-efficiency","web-automation","web-scraping"]}
 JSON
 gh api "repos/$REPO" --jq '{description,homepage}'
 gh api "repos/$REPO/topics"

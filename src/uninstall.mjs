@@ -40,9 +40,11 @@ export function uninstall(options = {}) {
   }
   for (const item of removals) console.log(`Remove ${item.path}`);
   for (const item of edited) console.log(`Keep edited ${item.path}`);
+  const removeSettings = settingsChanged && !manifest.backupWritten && Object.keys(settings || {}).length === 0;
   if (settingsChanged) console.log('Remove owned hook entries from settings.json.');
+  if (removeSettings) console.log('Remove empty settings.json.');
   for (const dir of directories) console.log(`Remove empty directory ${dir}`);
-  const removeConfig = manifest.configDirectoryCreated && fs.readdirSync(cfg).every(name => directories.includes(name));
+  const removeConfig = manifest.configDirectoryCreated && fs.readdirSync(cfg).every(name => directories.includes(name) || (removeSettings && name === 'settings.json'));
   console.log('Remove lean-browser-use/manifest.json last.');
   if (removeConfig) console.log('Remove empty config directory.');
   if (manifest.manualHooks) console.log('Manual step: remove any hook entries pasted elsewhere by hand.');
@@ -54,7 +56,10 @@ export function uninstall(options = {}) {
     if (!fs.lstatSync(file).isFile() || sha256(fs.readFileSync(file)) !== item.sha256) throw refusal('File changed during uninstall; preserved.');
     fs.unlinkSync(file);
   }
-  if (settingsChanged) atomicWrite(noSymlinks(path.join(cfg, 'settings.json')), `${JSON.stringify(settings, null, 2)}\n`);
+  if (removeSettings) {
+    const settingsFile = noSymlinks(path.join(cfg, 'settings.json'));
+    if (exists(settingsFile) && fs.lstatSync(settingsFile).isFile()) fs.unlinkSync(settingsFile);
+  } else if (settingsChanged) atomicWrite(noSymlinks(path.join(cfg, 'settings.json')), `${JSON.stringify(settings, null, 2)}\n`);
   const removeEmpty = dir => {
     const full = safePath(cfg, dir);
     if (exists(full) && fs.lstatSync(full).isDirectory() && fs.readdirSync(full).length === 0) fs.rmdirSync(full);

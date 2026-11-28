@@ -7,8 +7,63 @@ import { pages } from './pages.mjs';
 import { loadFacts, featuredProof, buildJsonLd, buildSourceCodeJsonLd, buildFaqJsonLd, personSameAs, visibleText, validateKeywords,
   validateToolHeading, commandEvidence, validateCommand } from './facts.mjs';
 import { readPins, copyPinFailures } from './copy.mjs';
-import { scanText } from '../scripts/gate.mjs';
-const hashMatches = (value, hashes) => scanText(value, hashes).some(hit => hit.class.startsWith('private-term:'));
+import { hasTermHash } from '../scripts/gate.mjs';
+const hashMatches = (value, hashes) => hasTermHash(value, hashes);
+
+const rootCache = new Map();
+const termsCache = new Map();
+const privacyCache = new WeakMap();
+function fileSignature(files) {
+  return files.map(f => {
+    try { const s = lstatSync(f); return `${f}:${s.size}:${s.mtimeMs}`; }
+    catch { return `${f}:missing`; }
+  }).join('|');
+}
+function loadRootContext(root) {
+  const resolved = resolve(root);
+  const baseFiles = ['package.json', 'README.md', 'proof/results.json', 'website/tools.json', 'website/mock/index.html', 'website/pins.json'].map(f => join(resolved, f));
+  let toolSources = [];
+  try {
+    const tools = JSON.parse(readFileSync(join(resolved, 'website/tools.json'), 'utf8'));
+    if (Array.isArray(tools)) toolSources = [...new Set(tools.flatMap(t => Array.isArray(t?.source) ? t.source : []))].filter(s => typeof s === 'string' && !s.startsWith('/') && !s.includes('..')).map(s => join(resolved, s));
+  } catch {}
+  const docsFiles = [];
+  const walkDocs = dir => {
+    try {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) walkDocs(p);
+        else if (e.isFile() && p.endsWith('.md')) docsFiles.push(p);
+      }
+    } catch {}
+  };
+  walkDocs(join(resolved, 'docs'));
+  const sig = fileSignature([...baseFiles, ...toolSources, ...docsFiles]);
+  const cached = rootCache.get(resolved);
+  if (cached && cached.sig === sig && cached.expiresOkAt <= Date.now() && cached.minExpires > Date.now()) return cached;
+  const facts = loadFacts(root);
+  const pins = readPins(root);
+  const evidenceValue = commandEvidence(root, facts.tools)('');
+  const evidence = () => evidenceValue;
+  const mockNormalized = withoutSourceCommit(readFileSync(join(root, 'website/mock/index.html')));
+  const expiries = facts.proof.map(r => r.expires ? Date.parse(r.expires) : Infinity).filter(Number.isFinite);
+  const entry = { sig, facts, pins, evidence, mockNormalized, expiresOkAt: Date.now(), minExpires: Math.min(...expiries) };
+  if (rootCache.size >= 8) rootCache.clear();
+  rootCache.set(resolved, entry);
+  return entry;
+}
+function loadTermsSet(termsFile) {
+  const resolved = resolve(termsFile);
+  const sig = fileSignature([resolved]);
+  const cached = termsCache.get(resolved);
+  if (cached && cached.sig === sig) return cached.set;
+  const lines = readFileSync(termsFile, 'utf8').trim().split(/\r?\n/);
+  if (!lines.length || lines.some(line => !/^[a-f\d]{64}$/.test(line)) || !same(lines, [...new Set(lines)].sort())) throw Error('invalid term hash file');
+  const set = new Set(lines);
+  if (termsCache.size >= 8) termsCache.clear();
+  termsCache.set(resolved, { sig, set });
+  return set;
+}
 
 const rootDir = fileURLToPath(new URL('..', import.meta.url));
 const origin = 'https://lean-browser-use.aunysillyme.dev';
@@ -101,9 +156,14 @@ export function checkSite({ root = rootDir, dist = join(root, 'website/dist'), l
   const attempt = (file, action) => { try { return action(); } catch (error) { fail(file, error.message); } };
   const timestamp = Date.parse(now);
   check(Number.isFinite(timestamp), 'clock', 'invalid --now date');
-  const facts = attempt('facts', () => loadFacts(root));
-  if (!facts) return failures;
-  const pins = attempt('copy pins', () => readPins(root));
+  let ctx = null;
+  let facts, pins;
+  try { ctx = loadRootContext(root); facts = ctx.facts; pins = ctx.pins; }
+  catch {
+    facts = attempt('facts', () => loadFacts(root));
+    if (!facts) return failures;
+    pins = attempt('copy pins', () => readPins(root));
+  }
   if (pins) {
     check(facts.lead === pins.readmeLead, 'copy pins', 'pinned headline source differs from current README');
     check(facts.description === pins.packageDescription && facts.description === pins.about, 'copy pins', 'pinned meta description differs from current package or About');
@@ -163,7 +223,7 @@ export function checkSite({ root = rootDir, dist = join(root, 'website/dist'), l
       jsonPolicy(file, child, key);
     }
   }
-  const evidence = attempt('commands', () => commandEvidence(root, facts.tools));
+  const evidence = ctx ? ctx.evidence : attempt('commands', () => commandEvidence(root, facts.tools));
   const tools = new Map(facts.tools.map(tool => [tool.id, []]));
   for (const [file, { html, nodes }] of documents) {
     const route = file === '404.html' ? '/404.html' : '/' + file.replace(/index\.html$/, '');
@@ -313,7 +373,7 @@ export function checkSite({ root = rootDir, dist = join(root, 'website/dist'), l
       check(fresh && text(fresh.inner).includes(`v${facts.version}`) && (!verified || release.version === facts.version), file, 'package version differs from display');
       check(fresh && text(fresh.inner).includes('Fresh from the repo') && (verified || /not released yet/i.test(text(fresh.inner))), file, 'Fresh from the repo must say not released yet');
       check(!/your agent keeps working/i.test(text(hero)), file, 'forbidden hero headline');
-      if (!live) check(withoutSourceCommit(bytes.get(file)) === withoutSourceCommit(readFileSync(join(root, 'website/mock/index.html'))), file, 'default landing differs from saved mock');
+      if (!live) check(withoutSourceCommit(bytes.get(file)) === (ctx ? ctx.mockNormalized : withoutSourceCommit(readFileSync(join(root, 'website/mock/index.html')))), file, 'default landing differs from saved mock');
     } else if (file !== '404.html') {
       const crumb = tags('nav').find(node => node.attrs['aria-label'] === 'Breadcrumb');
       const visible = crumb ? parseHtml(crumb.inner).filter(node => node.name === 'a' || node.name === 'span' && node.attrs['aria-hidden'] !== 'true').map(node => text(node.inner)) : [];
@@ -339,20 +399,25 @@ export function checkSite({ root = rootDir, dist = join(root, 'website/dist'), l
       && png.readUInt32BE(8) === 13 && png.toString('ascii', 12, 16) === 'IHDR'
       && png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630, 'assets/social-preview.png', 'expected a 1200 x 630 PNG');
   }
-  const hashes = attempt('privacy', () => {
-    const lines = readFileSync(termsFile, 'utf8').trim().split(/\r?\n/);
-    if (!lines.length || lines.some(line => !/^[a-f\d]{64}$/.test(line)) || !same(lines, [...new Set(lines)].sort())) throw Error('invalid term hash file');
-    return new Set(lines);
-  });
+  const hashes = attempt('privacy', () => loadTermsSet(termsFile));
+  const privacyMap = hashes ? (privacyCache.get(hashes) || (() => { const m = new Map(); privacyCache.set(hashes, m); return m; })()) : null;
   for (const [file, value] of texts) {
-    const privateText = value + '\n' + text(value);
-    check(!privateText.includes(String.fromCharCode(0x2014)), file, 'em dash');
-    check(!hashes || !hashMatches(file + '\n' + value, hashes) && !hashMatches(text(value), hashes), file, 'private term hash match');
-    check(!/\/Us[e]rs\//.test(privateText), file, 'personal path');
-    check(!/\bAU[N]-\d+/.test(privateText), file, 'private issue id');
-    check(!/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i.test(privateText), file, 'email address');
-    check(!/\bVau[l]ts?[\/\\]|obs[i]dian(?:-tc)?:\/\//i.test(privateText), file, 'private storage path');
-    check(!/\bgtag\s*\(|googletagmanager|google-analytics|\bdataLayer\b|analytics\.(?:track|identify|page)\s*\(/i.test(value), file, 'analytics or tag-manager snippet');
+    const cacheKey = privacyMap ? `${file}\0${value}` : '';
+    let textFindings = privacyMap ? privacyMap.get(cacheKey) : undefined;
+    if (textFindings === undefined) {
+      textFindings = [];
+      const visible = text(value);
+      const privateText = value + '\n' + visible;
+      if (privateText.includes(String.fromCharCode(0x2014))) textFindings.push('em dash');
+      if (hashes && (hashMatches(file + '\n' + value, hashes) || hashMatches(visible, hashes))) textFindings.push('private term hash match');
+      if (/\/Us[e]rs\//.test(privateText)) textFindings.push('personal path');
+      if (/\bAU[N]-\d+/.test(privateText)) textFindings.push('private issue id');
+      if (/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i.test(privateText)) textFindings.push('email address');
+      if (/\bVau[l]ts?[\/\\]|obs[i]dian(?:-tc)?:\/\//i.test(privateText)) textFindings.push('private storage path');
+      if (/\bgtag\s*\(|googletagmanager|google-analytics|\bdataLayer\b|analytics\.(?:track|identify|page)\s*\(/i.test(value)) textFindings.push('analytics or tag-manager snippet');
+      if (privacyMap) { if (privacyMap.size >= 512) privacyMap.clear(); privacyMap.set(cacheKey, textFindings); }
+    }
+    for (const msg of textFindings) fail(file, msg);
     if (/\.(?:html|css|svg|js)$/.test(file)) {
       for (const match of value.matchAll(/(?:url\(\s*["']?|@import\s+["'])([^\s'";)]+)/gi)) {
         const url = attempt(file, () => new URL(decode(match[1]), `${origin}/${file}`));

@@ -23,6 +23,7 @@ npx lean-browser-use install --with-reader --yes
 | `--claude-dir DIR` | Use the named Claude config directory. |
 | `--project` | Install into the current project's `.claude`. |
 | `--no-hooks` | Copy the hooks and print registration to paste by hand; skip the settings merge. |
+| `--no-stop-gate` | Omit the touch and stop-gate hook registrations. |
 | `--with-reader` | Also copy the optional reader and SearXNG files. |
 | `--dry` | Print the real plan while leaving files unchanged. |
 | `--yes` | Proceed after the plan without an interactive confirmation. |
@@ -49,7 +50,7 @@ Repeated installs avoid duplicate registrations. The installer substitutes real 
 
 ## Activate and inspect
 
-Start a fresh Claude Code session so it can discover the installed skill and agent. Ask it to use `lean-browser-use` for a browser task. Pick your Chrome profile by name when logged-in work needs it. A Chrome connection and tool permissions come from your own Claude Code setup.
+Start a fresh Claude Code session so it can discover the installed skill and agent. Ask it to use `lean-browser-use` for a browser task. Pick your Chrome profile by name when logged-in work needs it. A Chrome connection and tool permissions come from your own Claude Code setup. The installer, hook registrations, subagent definition, and transcript meter target Claude Code; the skill, packet briefs, and optional reader and search companions also work with Codex and Gemini (via Antigravity CLI).
 
 ```sh
 npx lean-browser-use doctor
