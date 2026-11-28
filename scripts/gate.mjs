@@ -157,6 +157,10 @@ export function gate(root = process.cwd(), { extraList, output = console.log } =
   return count ? 1 : 0;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const cliRoot = process.argv[2] && !process.argv[2].startsWith('-') ? path.resolve(process.argv[2]) : process.cwd();
-  process.exitCode = gate(cliRoot);
+  if (process.argv.length > 2) {
+    console.error('Usage: node scripts/gate.mjs');
+    process.exitCode = 1;
+  } else {
+    process.exitCode = gate();
+  }
 }
