@@ -1,6 +1,6 @@
 {
   "name": "lean-browser-use",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Cut Claude Code browser use cost 3% to 25% (about 14% in 2 runs): fresh runner subagent, bulk reads, 3 guards and a token meter. One npx command.",
   "type": "module",
   "license": "MIT",

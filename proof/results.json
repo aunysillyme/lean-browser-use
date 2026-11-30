@@ -17,7 +17,7 @@
       "unit": "tests",
       "measured": "2026-11-28",
       "expires": "2027-02-28",
-      "how": "node --test --experimental-test-isolation=none test/budgets.test.mjs test/cleanup.test.mjs test/docs.test.mjs test/doctor.test.mjs test/gate.test.mjs test/guards.test.mjs test/install.test.mjs test/measure.test.mjs test/pack.test.mjs test/proof.test.mjs test/python.test.mjs test/redproof.test.mjs test/stop-gate.test.mjs test/website-build.test.mjs test/website-check.test.mjs test/website-copy.test.mjs test/website-facts.test.mjs test/website-interactions.test.mjs test/website-landing-regressions.test.mjs"
+      "how": "node --test test/"
     },
     {
       "id": "tests_failing",
@@ -26,7 +26,7 @@
       "unit": "tests",
       "measured": "2026-11-28",
       "expires": "2027-02-28",
-      "how": "node --test --experimental-test-isolation=none test/budgets.test.mjs test/cleanup.test.mjs test/docs.test.mjs test/doctor.test.mjs test/gate.test.mjs test/guards.test.mjs test/install.test.mjs test/measure.test.mjs test/pack.test.mjs test/proof.test.mjs test/python.test.mjs test/redproof.test.mjs test/stop-gate.test.mjs test/website-build.test.mjs test/website-check.test.mjs test/website-copy.test.mjs test/website-facts.test.mjs test/website-interactions.test.mjs test/website-landing-regressions.test.mjs"
+      "how": "node --test test/"
     },
     {
       "id": "guard_rules",
@@ -35,15 +35,15 @@
       "unit": "rules",
       "measured": "2026-11-28",
       "expires": "2027-02-28",
-      "how": "node --test --experimental-test-isolation=none test/budgets.test.mjs test/cleanup.test.mjs test/docs.test.mjs test/doctor.test.mjs test/gate.test.mjs test/guards.test.mjs test/install.test.mjs test/measure.test.mjs test/pack.test.mjs test/proof.test.mjs test/python.test.mjs test/redproof.test.mjs test/stop-gate.test.mjs test/website-build.test.mjs test/website-check.test.mjs test/website-copy.test.mjs test/website-facts.test.mjs test/website-interactions.test.mjs test/website-landing-regressions.test.mjs"
+      "how": "node --test test/"
     },
     {
       "id": "guard_ms_median",
       "claim": "Median wall time per guard via its shim over 50 calls",
       "value": {
-        "pick-guard": 39.804,
-        "retry-guard": 40.603,
-        "batch-nudge": 42.005
+        "pick-guard": 38.171,
+        "retry-guard": 38.987,
+        "batch-nudge": 41.08
       },
       "unit": "ms",
       "measured": "2026-11-28",
@@ -53,7 +53,7 @@
     {
       "id": "install_ms",
       "claim": "Install wall time into a new temporary config directory",
-      "value": 77.738,
+      "value": 78.533,
       "unit": "ms",
       "measured": "2026-11-28",
       "expires": "2027-02-28",
@@ -62,7 +62,7 @@
     {
       "id": "tarball_bytes",
       "claim": "Packed tarball size reported before this proof refresh",
-      "value": 103857,
+      "value": 103703,
       "unit": "bytes",
       "measured": "2026-11-28",
       "expires": "2027-02-28",

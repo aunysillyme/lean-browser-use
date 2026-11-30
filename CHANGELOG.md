@@ -4,6 +4,8 @@ All notable changes to this project are documented here, following [Keep a Chang
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-11-29
+
 ### Fixed
 
 - The runner agent no longer lists `shortcuts_list` and `shortcuts_execute`, which Claude Code 2.1.319 removed from Claude in Chrome.
@@ -86,6 +88,7 @@ All notable changes to this project are documented here, following [Keep a Chang
 - Optional compile-once page reader and SearXNG companion.
 - Offline checks, package measurements, provenance, and contribution guides.
 
+[0.1.5]: https://github.com/aunysillyme/lean-browser-use/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/aunysillyme/lean-browser-use/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/aunysillyme/lean-browser-use/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/aunysillyme/lean-browser-use/compare/v0.1.1...v0.1.2
