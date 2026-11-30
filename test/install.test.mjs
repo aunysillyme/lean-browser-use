@@ -169,3 +169,16 @@ test('relative links in installed files resolve inside the installed layout', t 
   }
   assert.deepEqual(broken, []);
 });
+
+test('uninstall removes empty package-created settings.json and config root', t => {
+  if (!ready()) return t.skip('Writer B install assets pending.');
+  const cfg = path.join(temp(t), 'fresh');
+  assert.equal(cli(['--claude-dir', cfg, '--yes']).status, 0);
+  assert.ok(fs.existsSync(path.join(cfg, 'settings.json')));
+  const dry = cli(['uninstall', '--claude-dir', cfg, '--dry']);
+  assert.equal(dry.status, 0);
+  const result = cli(['uninstall', '--claude-dir', cfg]);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, dry.stdout);
+  assert.ok(!fs.existsSync(cfg));
+});

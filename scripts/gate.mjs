@@ -4,8 +4,33 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { sha256, walk, exists } from '../src/util.mjs';
 
+const TOKEN_RE = /[a-z0-9][a-z0-9._-]*[a-z0-9]|[a-z0-9]/g;
+const HOME_PATH_RE = /\/(?:Users|home)\/[^\s/"'<>`]+/g;
+const EMAIL_RE = /[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+const IPV4_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+const SAFE_IPV4_RE = /^(192\.0\.2|198\.51\.100|203\.0\.113)\./;
+const TICKET_RE = /\bAUN-\d+\b/;
+const SECRET_RE = new RegExp('sk-' + '[A-Za-z0-9]{20,}|gh' + 'p_|github' + '_pat_|AKIA[0-9A-Z]{16}|xox[abp]-|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----');
+const HERMES_PREFIX_RE = /^\s*Co-authored-by:\s*Hermes Agent\s*<$/i;
+const GEMINI_PREFIX_RE = /^\s*Co-authored-by:\s*Gemini\s*<$/i;
+const COAUTHOR_RE = /^\s*Co-authored-by:/i;
+const TRAILER_END_RE = /^>\s*$/;
+const GIT = ['/usr/bin/git', '/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(exists) || 'git';
+const SAFE_PATH_ENV = '/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin';
+
+const phraseHashes = new Map();
+function cachedSha256(phrase) {
+  let digest = phraseHashes.get(phrase);
+  if (digest === undefined) {
+    if (phraseHashes.size >= 262144) phraseHashes.clear();
+    digest = sha256(phrase);
+    phraseHashes.set(phrase, digest);
+  }
+  return digest;
+}
+
 export function tokens(text) {
-  return [...String(text).toLowerCase().matchAll(/[a-z0-9][a-z0-9._-]*[a-z0-9]|[a-z0-9]/g)].map(m => ({ value: m[0].replace(/[._-]+$/, ''), index: m.index }));
+  return [...String(text).toLowerCase().matchAll(TOKEN_RE)].map(m => ({ value: m[0].replace(/[._-]+$/, ''), index: m.index }));
 }
 export const normalize = text => tokens(text).map(t => t.value).join(' ');
 export function termHashes(text) {
@@ -20,45 +45,80 @@ export function loadHashes(root, extra = process.env.LBU_PRIVATE_LIST) {
   }
   return hashes;
 }
-export function scanText(text, hashes = new Set()) {
-  const hits = [];
-  const add = (line, type) => hits.push({ line, class: type });
-  text.split(/\r?\n/).forEach((line, index) => {
-    const n = index + 1;
-    for (const m of line.matchAll(/\/(?:Users|home)\/[^\s/"'<>`]+/g)) {
-      if (!['/home/user', '/Users/you'].includes(m[0])) add(n, 'home-path');
-    }
-    for (const m of line.matchAll(/[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g)) {
-      const hermesTrailer = m[0] === 'hermes-agent' + '@' + 'users.noreply.github.com' && /^\s*Co-authored-by:\s*Hermes Agent\s*<$/i.test(line.slice(0, m.index)) && /^>\s*$/.test(line.slice(m.index + m[0].length));
-      const geminiTrailer = m[0] === '200291788+gemini-code-assist' + '@' + 'users.noreply.github.com' && /^\s*Co-authored-by:\s*Gemini\s*<$/i.test(line.slice(0, m.index)) && /^>\s*$/.test(line.slice(m.index + m[0].length));
-      const dependabotTrailer = m[0] === 'support' + '@' + 'github.com' && /^Signed-off-by:/i.test(line) && line.slice(0, m.index).replace(/^Signed-off-by:/i, '') === ' dependabot[bot] <' && line.slice(m.index + m[0].length) === '>';
-      if (!hermesTrailer && !geminiTrailer && !dependabotTrailer && !(new RegExp('^\\s*Co-authored-by:', 'i').test(line) && ['noreply' + '@' + 'anthropic.com', 'noreply' + '@' + 'openai.com'].includes(m[0]))) add(n, 'email');
-    }
-    for (const m of line.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)) {
-      const ip = m[0], parts = ip.split('.').map(Number);
-      if (parts.some(x => x > 255)) continue;
-      if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) add(n, 'cgnat');
-      else if (!['127.0.0.1', '0.0.0.0'].includes(ip) && !/^(192\.0\.2|198\.51\.100|203\.0\.113)\./.test(ip)) add(n, 'ipv4');
-    }
-    if (/\bAUN-\d+\b/.test(line)) add(n, 'ticket');
-    if (line.toLowerCase().includes('linear' + '.app')) add(n, 'tracker');
-    const secret = new RegExp('sk-' + '[A-Za-z0-9]{20,}|gh' + 'p_|github' + '_pat_|AKIA[0-9A-Z]{16}|xox[abp]-|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----');
-    if (secret.test(line)) add(n, 'secret');
-    if (line.includes(String.fromCodePoint(0x2014))) add(n, 'em-dash');
-  });
+export function hasTermHash(text, hashes) {
+  if (!hashes || !hashes.size) return false;
   const words = tokens(text);
   for (let i = 0; i < words.length; i++) {
     let phrase = '';
     for (let n = 1; n <= 4 && i + n <= words.length; n++) {
       phrase += (n > 1 ? ' ' : '') + words[i + n - 1].value;
-      const hash = sha256(phrase);
-      if (hashes.has(hash)) add(text.slice(0, words[i].index).split('\n').length, `private-term:${hash.slice(0, 8)}`);
+      if (hashes.has(cachedSha256(phrase))) return true;
+    }
+  }
+  return false;
+}
+function lineNumberAt(newlines, offset) {
+  let low = 0, high = newlines.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (newlines[mid] < offset) low = mid + 1;
+    else high = mid;
+  }
+  return low + 1;
+}
+export function scanText(text, hashes = new Set()) {
+  const hits = [];
+  const add = (line, type) => hits.push({ line, class: type });
+  text.split(/\r?\n/).forEach((line, index) => {
+    const n = index + 1;
+    for (const m of line.matchAll(HOME_PATH_RE)) {
+      if (!['/home/user', '/Users/you'].includes(m[0])) add(n, 'home-path');
+    }
+    for (const m of line.matchAll(EMAIL_RE)) {
+      const hermesTrailer = m[0] === 'hermes-agent' + '@' + 'users.noreply.github.com' && HERMES_PREFIX_RE.test(line.slice(0, m.index)) && TRAILER_END_RE.test(line.slice(m.index + m[0].length));
+      const geminiTrailer = m[0] === '200291788+gemini-code-assist' + '@' + 'users.noreply.github.com' && GEMINI_PREFIX_RE.test(line.slice(0, m.index)) && TRAILER_END_RE.test(line.slice(m.index + m[0].length));
+      const dependabotTrailer = m[0] === 'support' + '@' + 'github.com' && /^Signed-off-by:/i.test(line) && line.slice(0, m.index).replace(/^Signed-off-by:/i, '') === ' dependabot[bot] <' && line.slice(m.index + m[0].length) === '>';
+      if (!hermesTrailer && !geminiTrailer && !dependabotTrailer && !(COAUTHOR_RE.test(line) && ['noreply' + '@' + 'anthropic.com', 'noreply' + '@' + 'openai.com'].includes(m[0]))) add(n, 'email');
+    }
+    for (const m of line.matchAll(IPV4_RE)) {
+      const ip = m[0], parts = ip.split('.').map(Number);
+      if (parts.some(x => x > 255)) continue;
+      if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) add(n, 'cgnat');
+      else if (!['127.0.0.1', '0.0.0.0'].includes(ip) && !SAFE_IPV4_RE.test(ip)) add(n, 'ipv4');
+    }
+    if (TICKET_RE.test(line)) add(n, 'ticket');
+    if (line.toLowerCase().includes('linear' + '.app')) add(n, 'tracker');
+    if (SECRET_RE.test(line)) add(n, 'secret');
+    if (line.includes(String.fromCodePoint(0x2014))) add(n, 'em-dash');
+  });
+  if (hashes && hashes.size) {
+    const words = tokens(text);
+    let newlines = null;
+    for (let i = 0; i < words.length; i++) {
+      let phrase = '';
+      for (let n = 1; n <= 4 && i + n <= words.length; n++) {
+        phrase += (n > 1 ? ' ' : '') + words[i + n - 1].value;
+        const hash = cachedSha256(phrase);
+        if (hashes.has(hash)) {
+          if (!newlines) {
+            newlines = [];
+            for (let idx = text.indexOf('\n'); idx >= 0; idx = text.indexOf('\n', idx + 1)) newlines.push(idx);
+          }
+          add(lineNumberAt(newlines, words[i].index), `private-term:${hash.slice(0, 8)}`);
+        }
+      }
     }
   }
   return [...new Map(hits.map(hit => [`${hit.line}:${hit.class}`, hit])).values()];
 }
 function git(root, args) {
-  return spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  const safeRoot = path.resolve(root);
+  try {
+    if (!fs.statSync(safeRoot).isDirectory()) return { status: 1, stdout: '' };
+  } catch {
+    return { status: 1, stdout: '' };
+  }
+  return spawnSync(GIT, args, { cwd: safeRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, env: { ...process.env, PATH: SAFE_PATH_ENV } });
 }
 export function gate(root = process.cwd(), { extraList, output = console.log } = {}) {
   root = path.resolve(root);
@@ -96,4 +156,11 @@ export function gate(root = process.cwd(), { extraList, output = console.log } =
   }
   return count ? 1 : 0;
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = gate(process.argv[2] || process.cwd());
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.length > 2) {
+    console.error('Usage: node scripts/gate.mjs');
+    process.exitCode = 1;
+  } else {
+    process.exitCode = gate();
+  }
+}

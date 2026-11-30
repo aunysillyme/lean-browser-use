@@ -7,6 +7,15 @@ All notable changes to this project are documented here, following [Keep a Chang
 ### Fixed
 
 - The runner agent no longer lists `shortcuts_list` and `shortcuts_execute`, which Claude Code 2.1.319 removed from Claude in Chrome.
+- `uninstall` removes an empty package-created `settings.json` so a fresh install and uninstall leave no leftover config directory.
+- Marked `0.1.4` verified in `website/release.json` and refreshed the saved landing mock, proof measurements, and canonical sibling set.
+- Documented `--no-stop-gate`, `touch.sh`, `stop-gate.sh`, and companion host support in the installation and guard guides.
+
+### Changed
+
+- Parallelized `npm test`, cached unchanged source checks, deduplicated n-gram term hashes, hoisted hook regexes, and removed extra subshell spawns in hook shims.
+- Scoped `scorecard.yml` workflow permissions to least privilege and updated `release-tooling` to `npm` `12.2.3`.
+- Aligned `package.json` homepage, expanded npm discovery keywords, and updated the twenty selected GitHub topics in `REPO_SETTINGS.md`.
 
 ## [0.1.4] - 2026-11-10
 

@@ -14,9 +14,9 @@ test('proof rows measure this package and carry dates and commands', t => {
   for (const row of proof.rows) {
     const benchmark = row.id.startsWith('paired_');
     assert.deepEqual(Object.keys(row), ['id', 'claim', 'value', 'unit', 'measured', ...(benchmark ? [] : ['expires']), 'how']);
-    assert.equal(row.measured, '2026-10-25');
+    assert.equal(row.measured, benchmark ? '2026-10-25' : '2026-11-28');
     if (benchmark) assert.equal(row.how, 'see docs/benchmark.md');
-    else { assert.equal(row.expires, '2027-01-25'); assert.ok(!/saving|ratio/i.test(row.claim)); }
+    else { assert.equal(row.expires, '2027-02-28'); assert.ok(!/saving|ratio/i.test(row.claim)); }
     assert.ok(row.claim.length); assert.ok(row.how.length);
   }
   const times = proof.rows.find(r => r.id === 'guard_ms_median').value;
