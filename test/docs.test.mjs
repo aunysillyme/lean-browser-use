@@ -166,7 +166,7 @@ test('pick reset docs match the registered Chrome extension close hook', () => {
   assert.match(read('docs/guards.md'), /\| PostToolUse \| Chrome extension `select_browser`, `switch_browser`, and `tabs_close_mcp`/);
 });
 
-test('release workflow requires approval, pinned actions and matching versions', () => {
+test('release workflow is tag-only, with pinned actions and matching versions', () => {
   const text = read('.github/workflows/release.yml');
   assert.match(text, /^name: release$/m);
   assert.match(text, /^    tags: \['v\*'\]$/m);
@@ -298,7 +298,8 @@ test('repository settings prepare the public flip and release environment', () =
   assert.deepEqual(text.match(/^Topics: (.+)$/m)[1].split(', '), topics);
   assert.deepEqual(pkg.keywords.filter(keyword => topics.includes(keyword)).sort(), topics);
   assert.deepEqual(JSON.parse(text.match(/^\{"names":\[.+\]\}$/m)[0]).names, topics);
-  for (const value of ['REPO=aunysillyme/lean-browser-use', 'gh api users/aunysillyme --jq .id', 'gh api --method PUT "repos/$REPO/environments/release"', 'gh api --method POST "repos/$REPO/environments/release/deployment-branch-policies"', "-f name='v*' -f type=tag", '"reviewers":[{"type":"User","id":$REVIEWER_ID}]', '"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}', 'Workflow filename | release.yml', 'Environment | release', 'npm view lean-browser-use dist.integrity']) assert.ok(text.includes(value), value);
+  for (const value of ['REPO=aunysillyme/lean-browser-use', 'gh api --method PUT "repos/$REPO/environments/release"', 'gh api --method POST "repos/$REPO/environments/release/deployment-branch-policies"', "-f name='v*' -f type=tag", '"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}', 'Workflow filename | release.yml', 'Environment | release', 'npm view lean-browser-use dist.integrity']) assert.ok(text.includes(value), value);
+  assert.ok(!text.includes('"reviewers"'), 'release environment has no required reviewer');
   const rows = text.slice(text.indexOf('| Setting |'), text.indexOf('Set the repository')).trim().split('\n').slice(2);
   assert.ok(rows.length >= 8);
   assert.match(text, /read back on 2026-11-28/);
@@ -323,7 +324,7 @@ test('release guides document the manual first publish and trusted release order
   for (const file of ['REPO_SETTINGS.md', 'RELEASING.md']) {
     const text = read(file);
     assert.match(text, /1\. The owner runs `npm login` and publishes 0\.1\.0 by hand with\n   `npm publish --access public` \(no provenance\)\./);
-    assert.match(text, /2\. Push the `v0\.1\.0` tag[\s\S]*?waits\n   for the owner's approval in the `release` environment, checks the tag against\n   package\.json, runs tests and check, and skips publishing because 0\.1\.0 is already\n   on the registry\./);
+    assert.match(text, /2\. Push the `v0\.1\.0` tag[\s\S]*?The tag run checks the\n   tag against package\.json, runs tests and check, and skips publishing because 0\.1\.0 is already\n   on the registry\./);
     assert.match(text, /3\. The owner adds the Trusted Publisher on npmjs\.com/);
     assert.match(text, /4\. Release 0\.1\.1 as the first workflow publish\. It must publish successfully within\n   2 days of creating the trust configuration/);
     const steps = [...text.matchAll(/^[1-4]\. /gm)].map(match => match[0]);

@@ -3,8 +3,8 @@
 # Later versions publish here; versions already on the registry are skipped.
 # Configure once on npmjs.com: package settings -> Trusted publisher -> GitHub Actions,
 # owner aunysillyme, repository lean-browser-use, workflow release.yml, environment release.
-# Create the release environment with owner approval and a v* tag policy before tagging.
-# The build job verifies and packs once; the publish job waits for approval.
+# Create the release environment with a v* tag policy before tagging; it has no required reviewer.
+# The build job verifies and packs once; the publish job then publishes that tarball.
 name: release
 
 on:
