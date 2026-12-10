@@ -111,25 +111,23 @@ node -p "require('./package.json').funding"
 
 ## Release environment
 
-Create and protect the `release` environment BEFORE the first tag. Required reviewer:
-`aunysillyme`. Look up the numeric user ID when running the commands, then restrict
-deployments to tags matching `v*`:
+Create the `release` environment BEFORE the first tag, with no required reviewer, then
+restrict deployments to tags matching `v*`:
 
 ```sh
-REVIEWER_ID=$(gh api users/aunysillyme --jq .id)
 gh api --method PUT "repos/$REPO/environments/release" --input - <<JSON
-{"reviewers":[{"type":"User","id":$REVIEWER_ID}],"prevent_self_review":false,"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
+{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
 JSON
 gh api --method POST "repos/$REPO/environments/release/deployment-branch-policies" -f name='v*' -f type=tag
 gh api "repos/$REPO/environments/release"
 gh api "repos/$REPO/environments/release/deployment-branch-policies"
 ```
 
-Self-review is allowed so the owner can approve a release she triggers. Verify the
-required reviewer and tag policy from both read-backs before pushing a tag.
+A pushed `v*` tag publishes without waiting for a review. Verify the tag policy from
+both read-backs before pushing a tag.
 
-If the environment does not exist when the tag job starts, GitHub creates an
-unprotected one and the publish does not wait for approval. The order is environment
+If the environment does not exist when the tag job starts, GitHub creates one
+without the `v*` tag policy. The order is environment
 first, then the first-publish sequence below.
 
 UNVERIFIED: GitHub may offer environment protection on a private repository only on
@@ -157,22 +155,21 @@ trust configuration to validate it and bind it to the repository identity. It
 requires npm 11.5.1 or later and Node 22.14.0 or later. The workflow installs
 the lockfile-pinned npm version with Node 24.
 
-After creating and protecting the `release` environment, follow this order:
+After creating the `release` environment, follow this order:
 
 1. The owner runs `npm login` and publishes 0.1.0 by hand with
    `npm publish --access public` (no provenance).
-2. Push the `v0.1.0` tag with the owner's release authorization. The tag run waits
-   for the owner's approval in the `release` environment, checks the tag against
-   package.json, runs tests and check, and skips publishing because 0.1.0 is already
+2. Push the `v0.1.0` tag with the owner's release authorization. The tag run checks the
+   tag against package.json, runs tests and check, and skips publishing because 0.1.0 is already
    on the registry.
 3. The owner adds the Trusted Publisher on npmjs.com using the package settings,
    Trusted publishing, GitHub Actions and the fields above.
 4. Release 0.1.1 as the first workflow publish. It must publish successfully within
    2 days of creating the trust configuration. Update package.json, push `v0.1.1`
-   and approve the `release` environment job in time to meet that window.
+   in time to meet that window.
 
-For later trusted releases, push a tag whose version without `v` equals package.json
-and approve the job in `release`. See [Releasing](RELEASING.md) for artifact review.
+For later trusted releases, push a tag whose version without `v` equals package.json;
+the `release` job publishes it without a review. See [Releasing](RELEASING.md) for artifact review.
 
 ## Registry parity
 
