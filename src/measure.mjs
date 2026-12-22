@@ -39,9 +39,10 @@ export function measureData(dir, since) {
           if (counts.some(v => typeof v !== 'number' || !Number.isFinite(v) || v < 0)) throw new Error();
           const browser = m.content.some(c => c.type === 'tool_use' && browserTool.test(c.name));
           const old = messages.get(m.id);
-          const candidate = { browser, total: counts.reduce((a, b) => a + b, 0), cached: counts[1] + counts[2], runner: row.isSidechain === true || file.split(path.sep).includes('subagents') };
-          if (!old || candidate.total >= old.total) messages.set(m.id, { ...candidate, browser: browser || !!old?.browser });
-          else if (browser) old.browser = true;
+          const candidate = { total: counts.reduce((a, b) => a + b, 0), cached: counts[1] + counts[2] };
+          const usage = !old || candidate.total >= old.total ? candidate : old;
+          const runner = row.isSidechain === true || file.split(path.sep).includes('subagents');
+          messages.set(m.id, { ...usage, browser: browser || !!old?.browser, runner: runner || !!old?.runner });
         } catch { skipped_lines++; }
       }
     }
