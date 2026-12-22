@@ -33,3 +33,19 @@ test('median uses middle pair, p90 uses nearest rank and zero share is defined',
   assert.deepEqual(summarize([{ total: 10, cached: 2 }, { total: 20, cached: 4 }]), { steps: 2, median: 15, p90: 20, total: 30, reread_share: 0.2 });
   assert.equal(summarize([{ total: 0, cached: 0 }]).reread_share, 0);
 });
+
+test('split messages keep runner attribution regardless of usage or line order', t => {
+  const dir = temp(t);
+  const tool = { type: 'assistant', isSidechain: true, message: { id: 'split',
+    content: [{ type: 'tool_use', name: 'mcp__playwright__read' }], usage: { input_tokens: 10 } } };
+  for (const input_tokens of [10, 90]) {
+    const usage = { type: 'assistant', message: { id: 'split', content: [], usage: { input_tokens } } };
+    for (const rows of [[tool, usage], [usage, tool]]) {
+      fs.writeFileSync(path.join(dir, 'split.jsonl'), rows.map(row => JSON.stringify(row)).join('\n'));
+      const result = measureData(dir);
+      assert.equal(result.main.steps, 0);
+      assert.equal(result.runner.steps, 1);
+      assert.equal(result.runner.total, input_tokens);
+    }
+  }
+});
