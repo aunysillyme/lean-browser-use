@@ -15,7 +15,7 @@ A browser step is a unique assistant `message.id` with a browser `tool_use` bloc
 
 For each step the meter adds `input_tokens`, `cache_creation_input_tokens`, and `cache_read_input_tokens`. An assistant message can appear on several transcript lines. The meter keeps the largest total for that id as final usage, preserving the browser-step classification across its lines.
 
-A line belongs to the runner group when `isSidechain` is true or its file path contains `/subagents/`. Other lines belong to main. Unreadable lines are skipped and counted in `skipped_lines`.
+A step belongs to the runner group when any of its lines has `isSidechain` set to true or the browser call appears only in files under `/subagents/`. If a main browser call is copied into a subagent transcript, it counts once in main unless an explicit sidechain marker identifies it as a runner step. Unreadable lines are skipped and counted in `skipped_lines`.
 
 ## Read the result
 
