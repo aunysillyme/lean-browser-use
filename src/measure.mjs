@@ -22,6 +22,7 @@ export function measureData(dir, since) {
       const file = path.join(folder, entry.name);
       if (entry.isDirectory()) { visit(file); continue; }
       if (!entry.isFile() || !file.endsWith('.jsonl')) continue;
+      const inSubagents = file.split(path.sep).includes('subagents');
       let text; try { text = fs.readFileSync(file, 'utf8'); } catch { skipped_lines++; continue; }
       for (const line of text.split(/\r?\n/)) {
         if (!line.trim()) continue;
@@ -41,15 +42,17 @@ export function measureData(dir, since) {
           const old = messages.get(m.id);
           const candidate = { total: counts.reduce((a, b) => a + b, 0), cached: counts[1] + counts[2] };
           const usage = !old || candidate.total >= old.total ? candidate : old;
-          const runner = row.isSidechain === true || file.split(path.sep).includes('subagents');
-          messages.set(m.id, { ...usage, browser: browser || !!old?.browser, runner: runner || !!old?.runner });
+          const sidechain = row.isSidechain === true || !!old?.sidechain;
+          const mainCall = (browser && !inSubagents) || !!old?.mainCall;
+          messages.set(m.id, { ...usage, browser: browser || !!old?.browser, sidechain, mainCall });
         } catch { skipped_lines++; }
       }
     }
   }
   visit(path.resolve(dir));
   const steps = [...messages.values()].filter(m => m.browser);
-  const main = summarize(steps.filter(s => !s.runner)), runner = summarize(steps.filter(s => s.runner));
+  const main = summarize(steps.filter(s => s.mainCall && !s.sidechain));
+  const runner = summarize(steps.filter(s => !s.mainCall || s.sidechain));
   return { main, runner, ratio: main.steps >= 3 && runner.steps >= 3 && runner.median > 0 ? main.median / runner.median : null, skipped_lines };
 }
 export function measure(options = {}) {

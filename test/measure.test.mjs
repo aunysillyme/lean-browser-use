@@ -49,3 +49,22 @@ test('split messages keep runner attribution regardless of usage or line order',
     }
   }
 });
+
+test('a copied parent call stays in main while runner-only calls use the folder hint', t => {
+  const dir = temp(t);
+  const nested = path.join(dir, 'subagents');
+  fs.mkdirSync(nested);
+  const call = id => JSON.stringify({ type: 'assistant', isSidechain: false, message: { id,
+    content: [{ type: 'tool_use', name: 'mcp__playwright__read' }], usage: { input_tokens: 90 } } });
+  fs.writeFileSync(path.join(nested, 'runner.jsonl'), [call('parent'), call('runner')].join('\n'));
+  for (const name of ['a.jsonl', 'z.jsonl']) {
+    const mainFile = path.join(dir, name);
+    fs.writeFileSync(mainFile, call('parent'));
+    const result = measureData(dir);
+    assert.equal(result.main.steps, 1);
+    assert.equal(result.runner.steps, 1);
+    assert.equal(result.main.total, 90);
+    assert.equal(result.runner.total, 90);
+    fs.unlinkSync(mainFile);
+  }
+});
