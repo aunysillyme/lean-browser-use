@@ -146,3 +146,11 @@ test('an address after a question is still a page', () => {
 test('a quote keeps the separators inside its numbers', () => {
   assert.equal(contains('Total 5,398', 'Total 5.398'), false); assert.equal(contains('Total 5,398 (net).', 'total 5,398 net'), true); assert.equal(contains('It is £53.98!', '53.98'), true);
 });
+test('shortened link names are read whole', () => {
+  assert.equal(htmlText('<h3><a href="/a" title="The Road to Little &amp; &lt;b&gt; Dribbling">The Road to ...</a></h3><a title="Open the page">More…</a><a title="Next">Next</a>'), 'The Road to Little & <b> Dribbling\nMore…Next');
+});
+test('the backup reads only the pages the first reader pointed at', async t => {
+  const seen = [], pages = { 'https://a.example/': 'The day is Friday. '.repeat(400), 'https://b.example/': 'Long and unrelated. '.repeat(400) };
+  const result = await ask(Object.keys(pages), ['Which day?'], { env: { OPENAI_API_KEY: 'x', GEMINI_API_KEY: 'y', LBU_CACHE_DIR: temp(t) }, fetchPage: async url => ({ url, text: pages[url], file: '/x', error: null }), supported: async items => items.map(() => ({ score: seen.length > 1 ? 1 : 0, steers: false })), askJSON: async ({ prompt }) => { const sent = JSON.parse(prompt).pages.map(p => p.id); seen.push(sent); return { value: { answers: [{ id: 0, found: true, answer: 'Friday', quotes: [{ page: 0, text: 'The day is Friday.' }] }] }, input: 1, output: 1 }; } });
+  assert.deepEqual(seen, [[0, 1], [0]]); assert.equal(result.rows[0].ok, true);
+});

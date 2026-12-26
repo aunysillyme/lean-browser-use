@@ -44,18 +44,22 @@ export async function ask(urls, questions, options = {}) {
   const screenPages = list => { if (whole) screenings.push(...list.filter(p => p.text).map(async p => { p.untrusted = (await (options.trap || trap)(p.text, screenOptions)) !== false; })); };
   screenPages(pages);
   const rows = questions.map(q => ({ q, answer: '', ok: false, model: '', sources: [], untrusted: true }));
-  const history = questions.map(() => new Map());
-  async function rounds() {
+  const history = questions.map(() => new Map()), cited = questions.map(() => new Set());
+  async function rounds(only) {
     for (const model of models) {
       const pending = rows.map((r, id) => ({ id, q: r.q })).filter(q => !rows[q.id].ok);
       if (!pending.length) break;
+      // The next reader sees the pages the last one pointed at; with none, every page.
+      const near = pending.every(q => cited[q.id].size) ? new Set(pending.flatMap(q => [...cited[q.id]])) : null;
+      const reading = only || pages.filter(p => p.text && (!near || near.has(p.id)));
       let answers;
-      try { answers = (await call({ model, brief: readerBrief, schema: answerSchema, prompt: JSON.stringify({ questions: pending, pages: pages.filter(p => p.text).map(p => ({ id: p.id, url: p.url, text: p.text })) }) })).value?.answers; }
+      try { answers = (await call({ model, brief: readerBrief, schema: answerSchema, prompt: JSON.stringify({ questions: pending, pages: reading.map(p => ({ id: p.id, url: p.url, text: p.text })) }) })).value?.answers; }
       catch { continue; }
       if (!Array.isArray(answers)) continue;
       const checked = [];
       for (const question of pending) {
         const answer = answers.find(a => a.id === question.id);
+        if (Array.isArray(answer?.quotes)) for (const q of answer.quotes) if (pages[q?.page]?.text) cited[question.id].add(q.page);
         if (!answer || answer.found !== true || typeof answer.answer !== 'string' || !answer.answer.trim() || !Array.isArray(answer.quotes) || !answer.quotes.length) continue;
         if (!answer.quotes.every(q => Number.isInteger(q.page) && pages[q.page] && typeof q.text === 'string' && contains(pages[q.page].text, q.text))) continue;
         checked.push({ id: question.id, answer: answer.answer, quotes: answer.quotes });
@@ -75,8 +79,10 @@ export async function ask(urls, questions, options = {}) {
     const short = pages.filter(p => !p.rendered && p.text.length < 5000);
     if (short.length) {
       await Promise.all(screenings); screenings = [];
+      const before = new Map(short.map(p => [p, normalize(p.text)]));
       await drawAll(short); limit(); screenPages(short);
-      await rounds();
+      const changed = short.filter(p => p.text && normalize(p.text) !== before.get(p));
+      if (changed.length) await rounds(changed);
     }
   }
   await Promise.all(screenings);

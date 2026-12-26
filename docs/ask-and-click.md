@@ -58,7 +58,7 @@ Each question or task returns one JSON line.
 | `blocked` | A page or address was refused. |
 | `usd`, `seconds`, `calls` | What the helper used. |
 
-The proof check is a model's judgment. It can refuse a true answer, and it can be wrong. Open the source for anything that matters.
+The check covers the facts in the answer. When you ask for the cheapest, latest or best, the pick is the helper's own reading of the page. The proof check is a model's judgment. It can refuse a true answer, and it can be wrong. Open the source for anything that matters.
 
 Content inside an iframe is not read or clicked. Use the runner agent for those pages.
 

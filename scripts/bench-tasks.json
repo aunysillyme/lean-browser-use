@@ -8,11 +8,17 @@
       { "ask": "From https://en.wikipedia.org/wiki/Brooklyn_Bridge , https://en.wikipedia.org/wiki/Manhattan_Bridge and https://en.wikipedia.org/wiki/Williamsburg_Bridge give the year each bridge opened.", "expect": ["1883", "1909", "1903"] },
       { "ask": "On https://www.gutenberg.org search for \"Frankenstein Shelley\", open the most downloaded result, and give its EBook number.", "expect": ["84"] }
     ],
-    "unseen": [
+    "second": [
       { "ask": "On https://books.toscrape.com open the Travel category and give the title and price of the cheapest book there.", "expect": ["The Road to Little Dribbling", "23.21"] },
       { "ask": "On https://www.scrapethissite.com/pages/forms/ search for \"Boston Bruins\" and give their wins and losses in 1990.", "expect": ["44", "24"] },
       { "ask": "From https://en.wikipedia.org/wiki/Mount_Everest , https://en.wikipedia.org/wiki/K2 and https://en.wikipedia.org/wiki/Kangchenjunga give each mountain's elevation in metres, exactly as the box at the top of its page states it.", "expect": ["848.86", "611", "586"] },
       { "ask": "On https://the-internet.herokuapp.com/dynamic_loading/2 press Start, wait for it to finish, and give the text that appears.", "expect": ["Hello World"] }
+    ],
+    "fresh": [
+      { "ask": "From https://peps.python.org/pep-0008/ , https://peps.python.org/pep-0020/ and https://peps.python.org/pep-0257/ give the date each PEP was created.", "expect": ["Jul", "2001", "Aug", "2004", "May"] },
+      { "ask": "On https://www.scrapethissite.com/pages/ajax-javascript/ choose 2015 and give the title of the film with the most awards and how many it won.", "expect": ["Mad Max: Fury Road", "6"] },
+      { "ask": "On https://webscraper.io/test-sites/e-commerce/allinone open Computers, then Tablets, and give the name and price of the cheapest tablet.", "expect": ["Lenovo IdeaTab", "69.99"] },
+      { "ask": "On https://www.iana.org/domains/root/db open the entry for .museum and give its registration date.", "expect": ["2001"] }
     ]
   }
 }

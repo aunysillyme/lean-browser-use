@@ -60,10 +60,15 @@ export function entities(text) {
     return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : '�';
   });
 }
+export function fullName(shown, title) {
+  const short = shown.replace(/\s+/g, ' ').trim(), stem = short.replace(/\s*(\.\.\.|…)$/, '');
+  return stem !== short && stem && title.startsWith(stem) ? title.slice(0, 200) : '';
+}
 export function htmlText(html, { links = false, url } = {}) {
   const dropped = new Set(['script', 'style', 'noscript', 'svg', 'template']);
   const blocks = /^(address|article|aside|blockquote|br|div|dl|dt|dd|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tr|td|th|ul)$/;
-  const pieces = [], skipping = [], addresses = [];
+  const pieces = [], skipping = [], addresses = [], attribute = (token, key) => { const m = token.match(new RegExp(`\\s${key}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i')); return m?.[1] || m?.[2] || m?.[3] || ''; };
+  let link;
   for (const [token] of html.matchAll(/<!--[\s\S]*?(?:-->|$)|<\/?[a-z][a-z\d:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>|<![^>]*>|[^<]+|</gi)) {
     const tag = token.match(/^<(\/?)([a-z][a-z\d:-]*)/i), name = tag?.[2].toLowerCase(), closing = !!tag?.[1];
     if (skipping.length) {
@@ -74,11 +79,17 @@ export function htmlText(html, { links = false, url } = {}) {
     }
     if (dropped.has(name)) { if (!closing && !/\/>$/.test(token)) skipping.push(name); continue; }
     if (!tag) { if (!token.startsWith('<!')) pieces.push(token); continue; }
+    // A link that shows a shortened name often keeps the whole one in its title.
+    if (name === 'a' && !closing) link = { at: pieces.length, title: entities(attribute(token, 'title')) };
+    if (name === 'a' && closing && link) {
+      const whole = fullName(entities(pieces.slice(link.at).join('')), link.title);
+      if (whole) pieces.splice(link.at, Infinity, whole.replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;'));
+      link = undefined;
+    }
     if (name === 'a' && links) {
       if (closing) { const address = addresses.pop(); if (address) pieces.push(` (${address})`); }
       else {
-        const href = token.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-        try { addresses.push(new URL(entities(href?.[1] || href?.[2] || href?.[3] || ''), url).href); } catch { addresses.push(''); }
+        try { addresses.push(new URL(entities(attribute(token, 'href')), url).href); } catch { addresses.push(''); }
       }
     }
     if (blocks.test(name)) pieces.push('\n');

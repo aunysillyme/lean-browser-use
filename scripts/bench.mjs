@@ -1,5 +1,5 @@
 // Paired benchmark on a clean machine: Claude Code driving a browser itself, against the same prompt with lean-browser-use.
-// node scripts/bench.mjs --set unseen --runs 3 --model claude-sonnet-5-6 --out bench.json
+// node scripts/bench.mjs --set fresh --runs 3 --model claude-sonnet-5-6 --out bench.json
 // Needs: claude (signed in by environment), Chromium, OPENAI_API_KEY and optionally GEMINI_API_KEY and TYPESAFE_API_KEY.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -14,9 +14,9 @@ const only = flag('--arms', 'browser,lean').split(',');
 const spec = JSON.parse(fs.readFileSync(path.join(root, 'scripts/bench-tasks.json'), 'utf8'));
 const chrome = process.env.LBU_CHROME || ['chromium', 'google-chrome', 'chromium-browser'].map(name => { try { return execFileSync('which', [name], { encoding: 'utf8' }).trim(); } catch { return ''; } }).find(Boolean);
 if (!chrome) throw new Error('No Chromium found; set LBU_CHROME.');
-// tuned: used while building the commands. unseen: written afterwards, first run for the published numbers.
-const set = flag('--set', 'unseen'), chosen = spec.sets[set];
-if (!chosen) throw new Error('Use --set tuned or --set unseen.');
+// tuned and second: seen while building the commands. fresh: written after the last change to them.
+const set = flag('--set', 'fresh'), chosen = spec.sets[set];
+if (!chosen) throw new Error('Use --set tuned, second or fresh.');
 const work = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'lbu-bench-'));
 const tarball = path.join(work, execFileSync('npm', ['pack', '--silent', '--pack-destination', work], { cwd: root, encoding: 'utf8' }).trim().split('\n').at(-1));
 const tasks = chosen.map((t, i) => `${i + 1}. ${t.ask}`).join('\n');

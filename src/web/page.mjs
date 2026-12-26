@@ -1,4 +1,4 @@
-import { checkedURL } from './fetch.mjs';
+import { checkedURL, fullName } from './fetch.mjs';
 import { sleep } from './chrome.mjs';
 
 const risky = /\b(send(?:s|ing)?|post(?:ing)?|publish(?:es|ing)?|repl(?:y|ies)|buys?|purchases?|pays?|order|checks?[\s-]?out|book|deletes?|removes?|submits?|subscribes?|unsubscribes?|signs?[\s-]?up|signs?[\s-]?in|logs?[\s-]?in|confirms?|transfers?|invites?|uploads?|donat(?:e|es|ing|ion)|reserve|invest|withdraw|pledge|tip|bid|authori[sz]es?)\b/i;
@@ -16,14 +16,19 @@ function address(text) {
   const value = text.trim();
   try { return new URL(/^[a-z][a-z\d+.-]*:(?!\d)/i.test(value) ? value : /^[^\s/]+\.[^\s/]+/.test(value) ? `https://${value}` : ''); } catch { return null; }
 }
-function installDriver() {
+function installDriver(fullName) {
   if (window.__lbu) return;
   const w = window.__lbu = { items: [], at: performance.now() };
   new MutationObserver(() => { w.at = performance.now(); }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
   w.label = e => clean(e.getAttribute('aria-label') || e.labels?.[0]?.innerText || (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) ? '' : e.innerText) || e.placeholder || e.title || e.alt || e.querySelector?.('img')?.alt || (/^(submit|button)$/.test(e.type) ? e.value : '') || e.name || e.id).slice(0, 90);
   const named = w.label;
-  w.label = e => { const short = named(e), full = clean(e.title); return /(\.\.\.|…)$/.test(short) && full.startsWith(short.replace(/\s*(\.\.\.|…)$/, '')) ? full.slice(0, 200) : short; };
+  w.text = () => {
+    let text = document.body?.innerText || '';
+    for (const e of document.querySelectorAll('a[title]')) { const full = fullName(e.innerText || '', clean(e.title)); if (full) text = text.replace(e.innerText, () => full); }
+    return text;
+  };
+  w.label = e => { const short = named(e); return fullName(short, clean(e.title)) || short; };
   const seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
   const all = root => [...root.querySelectorAll('*')].flatMap(e => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
   const want = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=checkbox],[role=switch],[role=combobox],[contenteditable=true],[onclick]';
@@ -71,7 +76,7 @@ function installDriver() {
     return w.items.find(e => w.label(e).toLowerCase() === n) || w.items.find(e => w.label(e).toLowerCase().includes(n));
   };
 }
-export const helpers = `(${installDriver.toString()})()`;
+export const helpers = `(${installDriver.toString()})(${fullName.toString()})`;
 // The one change made in the page's own scripts: new windows open in this tab.
 const oneTab = 'window.open = url => { if (url) location.href = url; return null; };';
 const keys = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, PageDown: 34 };
@@ -143,7 +148,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
   const state = async () => {
     await run(helpers);
     viewed = await born();
-    return run('({url: location.href, title: document.title, controls: __lbu.scan(), text: (document.body?.innerText || "").slice(0, 24000)})');
+    return run('({url: location.href, title: document.title, controls: __lbu.scan(), text: __lbu.text().slice(0, 24000)})');
   };
   async function act({ do: verb, target = '', text = '' }) {
     if (verb === 'open') {
@@ -200,7 +205,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
     return '';
   }
   return {
-    state, status, text: () => run('document.body?.innerText || ""'), close: () => cdp.close(),
+    state, status, text: async () => { await run(helpers); return run('__lbu.text()'); }, close: () => cdp.close(),
     async labels(actions) {
       const result = [];
       for (const action of actions) {
@@ -232,14 +237,15 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
         await status();
         if (held) { note = held; break; }
       }
-      if ((!note || /^did not load/.test(note)) && await run('location.protocol').catch(() => '') === 'chrome-error:') {
+      if (!held && (!note || /^did not load/.test(note)) && await run('location.protocol').catch(() => '') === 'chrome-error:') {
         const { entries, currentIndex } = await call('Page.getNavigationHistory');
         const host = entries[currentIndex]?.url ? new URL(entries[currentIndex].url).hostname : 'page';
         note = `did not load: ${host} (${(await run('document.body.innerText')).match(/ERR_[A-Z_]+/)?.[0] || 'error'})`;
         if (currentIndex > 1) { await call('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 1].id }); await settle(); note += '; back on the page before'; }
       }
+      const load = await status(); if (held) note = held;
       const view = await state().catch(async () => { await settle(); return state(); }).catch(e => ({ error: e.message, text: '', url: '' }));
-      return { ran, note, ...await status(), ...view };
+      return { ran, note, ...load, ...view };
     }
   };
 }

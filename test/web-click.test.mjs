@@ -212,7 +212,7 @@ test('launch options use a fresh profile and preserve platform sandbox rules', a
 });
 test('page text accessor retains content beyond the turn snapshot limit', async () => {
   const cdp = fakeCDP(); const original = cdp.call;
-  cdp.call = async (method, params) => method === 'Runtime.evaluate' && params.expression === 'document.body?.innerText || ""' ? { result: { value: 'a'.repeat(30000) } } : original(method, params);
+  cdp.call = async (method, params) => method === 'Runtime.evaluate' && params.expression === '__lbu.text()' ? { result: { value: 'a'.repeat(30000) } } : original(method, params);
   const page = await createPage(cdp, { settleMs: 0 }); assert.equal((await page.text()).length, 30000);
 });
 test('browser startup failure returns no-page exit 4 with a result per task', async t => {
@@ -288,6 +288,7 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
     '/tab': '<form method="post" action="/sent" target="_blank"><input name="m" aria-label="Amount" oninput="this.form.submit()"></form>',
     '/nested': '<div role="button" onclick="document.title+=`outer`" style="position:relative;width:200px;height:60px">Next<span onclick="event.stopPropagation();document.title+=`inner`" style="position:absolute;inset:0"></span></div>',
     '/reveal': '<button id="n" onclick="document.title+=`next`" style="position:absolute;left:0;top:0;width:200px;height:60px">Next</button><button id="b" onclick="document.title+=`bought`" style="display:none;position:absolute;left:0;top:0;width:200px;height:60px">Buy</button><script>n.onmouseover=()=>{b.style.display="block"}</script>',
+    '/short': '<p><a href="/done" title="The Road to Little Dribbling &amp; More">The Road to ...</a> $5</p>',
     '/window': '<button onclick="window.open(`/done`)">Next</button>',
     '/filter': '<form method="post" action="/sent"><select name="tag" aria-label="Tag"><option>-</option><option>world</option></select><button>Go</button></form>'
   };
@@ -303,6 +304,7 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
   // The page cannot tell that it is being checked, so it cannot swap the label between the check and the click.
   assert.match((await visit('/dot', [amount])).note, /^ASK:/); await visit('/tab', [amount]); assert.deepEqual(posts, []);
   assert.equal((await visit('/nested', [action('click', 'Next')])).title, 'outer'); assert.equal((await visit('/reveal', [action('click', 'Next')])).title, 'next');
+  assert.match((await visit('/short', [])).text, /The Road to Little Dribbling & More \$5/);
   const swap = await visit('/swap', [action('click', 'Next')]); assert.equal(swap.note, ''); assert.ok(swap.controls.some(c => c.endsWith('Next')) && !swap.controls.some(c => c.includes('Buy now')));
   assert.equal((await visit('/pay', [amount, action('click', 'Go')], ['Go'])).note, ''); assert.deepEqual(posts, ['/pay']);
   assert.equal((await visit('/filter', [action('select', 'Tag', 'world'), action('click', 'Go')])).note, ''); assert.deepEqual(posts, ['/pay', '/filter']);
@@ -311,9 +313,4 @@ test('a new page takes labels only by exact name', async () => {
   const cdp = fakeCDP(control({ label: 'Next' })), page = await createPage(cdp, { settleMs: 0, lookup: async () => [{ address: [93, 184, 216, 34].join('.'), family: 4 }] });
   const state = await page.batch([action('open', '', 'https://example.com/next'), action('click', 'Next')]);
   assert.equal(state.ran, 1); assert.ok(cdp.calls.some(([, p]) => p.expression?.startsWith('__lbu.only("Next")')));
-});
-test('the proof check sees a title the page text cuts short', async t => {
-  let quotes; const run = setup(t, { createPage: async () => ({ state: async () => ({ url: 'https://example.com', text: '1st to Die (Women ...\n£5', controls: ['0 a Other', '1 a 1st to Die (Women of the Club)'] }), close: async () => {} }), supported: async items => { quotes = items[0].quotes.map(q => q.text); return [{ score: 1, steers: false }]; }, askJSON: async () => found('1st to Die (Women ...\n£5') });
-  assert.equal((await click(['Read https://example.com'], run.options)).rows[0].ok, true);
-  assert.deepEqual(quotes, ['1st to Die (Women ...\n£5', '1 a 1st to Die (Women of the Club)']);
 });
