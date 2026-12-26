@@ -1,0 +1,158 @@
+import { checkedURL } from './fetch.mjs';
+import { sleep } from './chrome.mjs';
+
+const risky = /\b(send(?:s|ing)?|post(?:s|ing)?|publish(?:es|ing)?|repl(?:y|ies)|buys?|purchases?|pays?|orders?|checks?[\s-]?out|books?|deletes?|removes?|submits?|subscribes?|unsubscribes?|signs?[\s-]?up|signs?[\s-]?in|logs?[\s-]?in|confirms?|transfers?|invites?|uploads?|authori[sz]es?)\b/i;
+export function guard(control, verb, ok = []) {
+  const allowed = !!control.label && ok.includes(control.label);
+  if (control.sensitive) return 'ASK: a password or card field';
+  if (verb === 'key' && !control.choice && (control.contact && !control.search || control.clickable && risky.test(control.label)) && !allowed) return 'ASK: press Enter';
+  const risk = verb === 'click' && !control.choice && !(control.search && control.submit) && (risky.test(control.label) || (control.contact && (control.submit || !control.label)));
+  return risk && !allowed ? `ASK: click "${control.label || 'a control with no name'}"` : '';
+}
+function installDriver() {
+  if (window.__lbu) return;
+  const w = window.__lbu = { items: [], at: performance.now() };
+  window.open = url => { if (url) location.href = url; return null; };
+  new MutationObserver(() => { w.at = performance.now(); }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+  w.label = e => clean(e.getAttribute('aria-label') || e.labels?.[0]?.innerText || (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) ? '' : e.innerText) || e.placeholder || e.title || e.alt || e.querySelector?.('img')?.alt || (/^(submit|button)$/.test(e.type) ? e.value : '') || e.name || e.id).slice(0, 90);
+  const seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+  const all = root => [...root.querySelectorAll('*')].flatMap(e => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
+  const want = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=checkbox],[role=switch],[role=combobox],[contenteditable=true],[onclick]';
+  w.scan = () => {
+    w.items = all(document).filter(e => e.matches(want) && seen(e)).slice(0, 400);
+    return w.items.map((e, i) => {
+      const kind = e.tagName === 'INPUT' ? e.type : e.getAttribute('role') || e.tagName.toLowerCase();
+      const value = e.tagName === 'SELECT' ? e.selectedOptions[0]?.text + ' of ' + [...e.options].map(o => o.text).slice(0, 30).join(' / ') : /^(checkbox|radio)$/.test(e.type) ? (e.checked ? 'on' : 'off') : w.meta(e).sensitive ? '' : e.value;
+      return `${i} ${kind} ${w.label(e)}${value && typeof value === 'string' ? ' = ' + value.slice(0, 300) : ''}${e.disabled ? ' (disabled)' : ''}`;
+    });
+  };
+  w.meta = e => {
+    if (!e) return null;
+    const form = e.form || e.closest('form');
+    const search = !!(e.type === 'search' || e.getAttribute('role') === 'searchbox' || form && (form.getAttribute('role') === 'search' || form.querySelector('input[type=search],[role=searchbox],[name=q],[name=query],[name=search],[name=s]')));
+    return { label: w.label(e), clickable: e.matches('a[href],button,input[type=submit],input[type=button],[role=button],[role=link]'), type: e.type || '', sensitive: e.type === 'password' || /(?:^|\s)cc-/.test(e.autocomplete || '') || /card.?number|cardholder|security.?code|cvv|cvc|credit.?card/i.test([e.name, e.id, e.placeholder, w.label(e)].join(' ')), contact: !!form?.querySelector('textarea,input[type=email],input[type=tel],input[type=password]'), search, submit: /^(submit|image)$/.test(e.type), choice: /^(checkbox|radio)$/.test(e.type) || e.tagName === 'SELECT' || /^(switch|checkbox|radio|option|tab)$/.test(e.getAttribute('role')) };
+  };
+  w.find = t => {
+    if (/^\d+$/.test(t)) return w.items[+t];
+    w.scan(); const n = clean(t).toLowerCase();
+    return w.items.find(e => w.label(e).toLowerCase() === n) || w.items.find(e => w.label(e).toLowerCase().includes(n));
+  };
+}
+export const helpers = `(${installDriver.toString()})()`;
+const keys = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, PageDown: 34 };
+export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, lookup, settleMs = 8000 } = {}) {
+  const { call } = cdp;
+  cdp.setOrigin?.(ownOrigin);
+  let sent = false, blocked = 0, loading = false;
+  const requests = new Set();
+  const run = async expression => {
+    const result = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || 'Page script failed.');
+    return result.result?.value;
+  };
+  cdp.on('Page.frameStartedLoading', () => { loading = true; });
+  cdp.on('Page.frameStoppedLoading', () => { loading = false; });
+  cdp.on('Page.javascriptDialogOpening', () => call('Page.handleJavaScriptDialog', { accept: false }));
+  const intercept = async event => {
+    try {
+      const url = new URL(event.request.url);
+      if (/^https?:$/.test(url.protocol)) {
+        if (env.LBU_NO_INTERNET === '1' && url.origin !== ownOrigin) throw new Error('Network access is disabled.');
+        await checkedURL(url.href, { ownOrigin, lookup });
+      } else if (!/^(about:|data:|blob:)$/.test(url.protocol)) throw new Error('Private protocol refused.');
+      await call('Fetch.continueRequest', { requestId: event.requestId });
+    } catch { blocked++; await call('Fetch.failRequest', { requestId: event.requestId, errorReason: 'BlockedByClient' }).catch(() => {}); }
+  };
+  cdp.on('Fetch.requestPaused', event => { const pending = intercept(event); requests.add(pending); return pending.finally(() => requests.delete(pending)); });
+  const status = async () => { await Promise.allSettled([...requests]); return { sent, blocked: blocked + (cdp.networkBlocked || 0) }; };
+  await call('Page.enable');
+  await call('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
+  await call('Browser.setDownloadBehavior', { behavior: 'deny', ...(cdp.contextId ? { browserContextId: cdp.contextId } : {}) });
+  await call('Page.addScriptToEvaluateOnNewDocument', { source: helpers });
+  await run(helpers);
+  const settle = async () => {
+    for (const end = Date.now() + settleMs; Date.now() < end; await sleep(80)) {
+      if (!loading && await run('document.readyState === "complete" && !!window.__lbu && performance.now() - __lbu.at > 500').catch(() => false)) return;
+    }
+  };
+  const born = () => run('performance.timeOrigin').catch(() => 0);
+  const state = async () => {
+    await run(helpers);
+    return run('({url: location.href, title: document.title, controls: __lbu.scan(), text: (document.body?.innerText || "").slice(0, 24000)})');
+  };
+  async function act({ do: verb, target = '', text = '' }) {
+    if (verb === 'open') {
+      try { if (env.LBU_NO_INTERNET === '1' && new URL(text).origin !== ownOrigin) throw new Error('Network access is disabled.'); await checkedURL(text, { ownOrigin, lookup }); }
+      catch (e) { blocked++; return `refused: ${e.message}`; }
+      const result = await call('Page.navigate', { url: text }); return result.errorText ? `did not load: ${new URL(text).hostname} (${result.errorText})` : '';
+    }
+    if (verb === 'wait') {
+      const read = () => run('document.body?.innerText || ""').catch(() => ''), was = await read();
+      let last = was, since = Date.now();
+      for (const end = Date.now() + (text ? 10000 : 5000); Date.now() < end; await sleep(150)) {
+        const now = await read();
+        if (text && now.toLowerCase().includes(text.toLowerCase())) return '';
+        if (now !== last) { last = now; since = Date.now(); }
+        if (now && now !== was && Date.now() - since > (text ? 1500 : 0)) return '';
+      }
+      return `waited; ${text ? 'the text did not appear' : 'nothing changed'}`;
+    }
+    if (verb === 'back') return run('history.back()').then(() => '');
+    if (verb === 'scroll') return run('scrollTo(0, document.body.scrollHeight)').then(() => '');
+    if (verb === 'key') {
+      if (!keys[text]) return 'unknown key';
+      if (text === 'Enter') {
+        const control = await run('__lbu.meta(document.activeElement)');
+        const refusal = guard(control || { label: '' }, 'key', ok); if (refusal) return refusal;
+        if (control?.contact && !control.search || control?.clickable && risky.test(control.label)) sent = true;
+      }
+      for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: text, code: text, windowsVirtualKeyCode: keys[text], ...(text === 'Enter' && type === 'keyDown' ? { text: '\r' } : {}) });
+      return '';
+    }
+    if (!['click', 'type', 'select'].includes(verb)) return 'unknown action';
+    const t = JSON.stringify(String(target));
+    const control = await run(`__lbu.meta(__lbu.find(${t}))`);
+    if (!control) return `no control "${target}"`;
+    const refusal = guard(control, verb, ok); if (refusal) return refusal;
+    if (verb === 'click' && !control.choice && !control.search && (risky.test(control.label) || control.contact && control.submit)) sent = true;
+    if (verb === 'select') return run(`(e => { const n = ${JSON.stringify(text)}.trim().toLowerCase(); const o = [...(e.options || [])].find(o => o.text.trim().toLowerCase() === n || o.value.toLowerCase() === n); if (!o) return 'no such option'; e.value = o.value; for (const type of ['input', 'change']) e.dispatchEvent(new Event(type, {bubbles:true})); return ''; })(__lbu.find(${t}))`);
+    if (verb === 'type') {
+      await run(`(e => { e.focus(); e.select ? e.select() : getSelection().selectAllChildren(e); })(__lbu.find(${t}))`);
+      await call('Input.insertText', { text }); return '';
+    }
+    const spot = await run(`(e => { e.removeAttribute('target'); e.scrollIntoView({block:'center',behavior:'instant'}); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; let hit = document.elementFromPoint(x,y), inner; while ((inner = hit?.shadowRoot?.elementFromPoint(x,y)) && inner !== hit) hit = inner; return hit && (e.contains(hit) || hit.contains(e)) ? [x,y] : null; })(__lbu.find(${t}))`);
+    if (spot) for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: spot[0], y: spot[1], button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+    else await run(`__lbu.find(${t}).click()`);
+    return '';
+  }
+  return {
+    state, status, text: () => run('document.body?.innerText || ""'), close: () => cdp.close(),
+    async labels(actions) {
+      const result = [];
+      for (const action of actions) {
+        const copy = { ...action };
+        if (/^\d+$/.test(copy.target)) copy.target = await run(`__lbu.label(__lbu.find(${JSON.stringify(copy.target)}))`).catch(() => '') || copy.target;
+        result.push(copy);
+      }
+      return result;
+    },
+    async batch(actions) {
+      let ran = 0, note = ''; const start = await born();
+      for (const action of actions) {
+        if (ran && /^\d+$/.test(action.target) && start !== await born()) { note = 'the page changed; numbers are new'; break; }
+        note = await act(action).catch(e => e.message.slice(0, 200));
+        if (note) break;
+        ran++; await settle();
+      }
+      if ((!note || /^did not load/.test(note)) && await run('location.protocol').catch(() => '') === 'chrome-error:') {
+        const { entries, currentIndex } = await call('Page.getNavigationHistory');
+        const host = entries[currentIndex]?.url ? new URL(entries[currentIndex].url).hostname : 'page';
+        note = `did not load: ${host} (${(await run('document.body.innerText')).match(/ERR_[A-Z_]+/)?.[0] || 'error'})`;
+        if (currentIndex > 1) { await call('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 1].id }); await settle(); note += '; back on the page before'; }
+      }
+      const view = await state().catch(async () => { await settle(); return state(); }).catch(e => ({ error: e.message, text: '', url: '' }));
+      return { ran, note, ...await status(), ...view };
+    }
+  };
+}
