@@ -13,11 +13,11 @@
     {
       "id": "tests_passing",
       "claim": "Passing Node tests, including Python suite checks",
-      "value": 364,
+      "value": 446,
       "unit": "tests",
       "measured": "2026-11-28",
       "expires": "2027-02-28",
-      "how": "node --test test/"
+      "how": "node --test --experimental-test-isolation=none test/budgets.test.mjs test/cleanup.test.mjs test/docs.test.mjs test/doctor.test.mjs test/gate.test.mjs test/guards.test.mjs test/install.test.mjs test/measure.test.mjs test/pack.test.mjs test/proof.test.mjs test/python.test.mjs test/redproof.test.mjs test/stop-gate.test.mjs test/web-ask.test.mjs test/web-click.test.mjs test/web-model.test.mjs test/website-build.test.mjs test/website-check.test.mjs test/website-copy.test.mjs test/website-facts.test.mjs test/website-interactions.test.mjs test/website-landing-regressions.test.mjs"
     },
     {
       "id": "tests_failing",
@@ -26,7 +26,7 @@
       "unit": "tests",
       "measured": "2026-11-28",
       "expires": "2027-02-28",
-      "how": "node --test test/"
+      "how": "node --test --experimental-test-isolation=none test/budgets.test.mjs test/cleanup.test.mjs test/docs.test.mjs test/doctor.test.mjs test/gate.test.mjs test/guards.test.mjs test/install.test.mjs test/measure.test.mjs test/pack.test.mjs test/proof.test.mjs test/python.test.mjs test/redproof.test.mjs test/stop-gate.test.mjs test/web-ask.test.mjs test/web-click.test.mjs test/web-model.test.mjs test/website-build.test.mjs test/website-check.test.mjs test/website-copy.test.mjs test/website-facts.test.mjs test/website-interactions.test.mjs test/website-landing-regressions.test.mjs"
     },
     {
       "id": "guard_rules",
@@ -35,15 +35,15 @@
       "unit": "rules",
       "measured": "2026-11-28",
       "expires": "2027-02-28",
-      "how": "node --test test/"
+      "how": "node --test --experimental-test-isolation=none test/budgets.test.mjs test/cleanup.test.mjs test/docs.test.mjs test/doctor.test.mjs test/gate.test.mjs test/guards.test.mjs test/install.test.mjs test/measure.test.mjs test/pack.test.mjs test/proof.test.mjs test/python.test.mjs test/redproof.test.mjs test/stop-gate.test.mjs test/web-ask.test.mjs test/web-click.test.mjs test/web-model.test.mjs test/website-build.test.mjs test/website-check.test.mjs test/website-copy.test.mjs test/website-facts.test.mjs test/website-interactions.test.mjs test/website-landing-regressions.test.mjs"
     },
     {
       "id": "guard_ms_median",
       "claim": "Median wall time per guard via its shim over 50 calls",
       "value": {
-        "pick-guard": 38.171,
-        "retry-guard": 38.987,
-        "batch-nudge": 41.08
+        "pick-guard": 29.465,
+        "retry-guard": 27.572,
+        "batch-nudge": 27.906
       },
       "unit": "ms",
       "measured": "2026-11-28",
@@ -53,7 +53,7 @@
     {
       "id": "install_ms",
       "claim": "Install wall time into a new temporary config directory",
-      "value": 78.533,
+      "value": 52.366,
       "unit": "ms",
       "measured": "2026-11-28",
       "expires": "2027-02-28",
@@ -62,7 +62,7 @@
     {
       "id": "tarball_bytes",
       "claim": "Packed tarball size reported before this proof refresh",
-      "value": 103703,
+      "value": 118965,
       "unit": "bytes",
       "measured": "2026-11-28",
       "expires": "2027-02-28",
@@ -71,7 +71,7 @@
     {
       "id": "tarball_files",
       "claim": "Files in the packed tarball",
-      "value": 87,
+      "value": 84,
       "unit": "files",
       "measured": "2026-11-28",
       "expires": "2027-02-28",
