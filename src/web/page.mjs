@@ -9,6 +9,11 @@ export function guard(control, verb, ok = []) {
   const risk = verb === 'click' && !control.choice && !(control.search && control.submit) && (risky.test(control.label) || (control.contact && (control.submit || !control.label)));
   return risk && !allowed ? `ASK: click "${control.label || 'a control with no name'}"` : '';
 }
+const lookupFailed = e => /^(ENOTFOUND|EAI_AGAIN|ENODATA|ESERVFAIL|ETIMEOUT)$/.test(e.code || '') || /DNS lookup timed out/.test(e.message);
+function address(text) {
+  const value = text.trim();
+  try { return new URL(/^[a-z][a-z\d+.-]*:(?!\d)/i.test(value) ? value : /^[^\s/]+\.[^\s/]+/.test(value) ? `https://${value}` : ''); } catch { return null; }
+}
 function installDriver() {
   if (window.__lbu) return;
   const w = window.__lbu = { items: [], at: performance.now() };
@@ -16,6 +21,8 @@ function installDriver() {
   new MutationObserver(() => { w.at = performance.now(); }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
   w.label = e => clean(e.getAttribute('aria-label') || e.labels?.[0]?.innerText || (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) ? '' : e.innerText) || e.placeholder || e.title || e.alt || e.querySelector?.('img')?.alt || (/^(submit|button)$/.test(e.type) ? e.value : '') || e.name || e.id).slice(0, 90);
+  const named = w.label;
+  w.label = e => { const short = named(e), full = clean(e.title); return /(\.\.\.|…)$/.test(short) && full.startsWith(short.replace(/\s*(\.\.\.|…)$/, '')) ? full.slice(0, 200) : short; };
   const seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
   const all = root => [...root.querySelectorAll('*')].flatMap(e => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
   const want = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=checkbox],[role=switch],[role=combobox],[contenteditable=true],[onclick]';
@@ -46,6 +53,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
   cdp.setOrigin?.(ownOrigin);
   let sent = false, blocked = 0, loading = false;
   const requests = new Set();
+  let mainFrame;
   const run = async expression => {
     const result = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || 'Page script failed.');
@@ -62,11 +70,16 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
         await checkedURL(url.href, { ownOrigin, lookup });
       } else if (!/^(about:|data:|blob:)$/.test(url.protocol)) throw new Error('Private protocol refused.');
       await call('Fetch.continueRequest', { requestId: event.requestId });
-    } catch { blocked++; await call('Fetch.failRequest', { requestId: event.requestId, errorReason: 'BlockedByClient' }).catch(() => {}); }
+    } catch (e) {
+      const missing = lookupFailed(e);
+      if (!missing && event.resourceType === 'Document' && event.frameId === mainFrame) blocked++;
+      await call('Fetch.failRequest', { requestId: event.requestId, errorReason: missing ? 'NameNotResolved' : 'BlockedByClient' }).catch(() => {});
+    }
   };
   cdp.on('Fetch.requestPaused', event => { const pending = intercept(event); requests.add(pending); return pending.finally(() => requests.delete(pending)); });
-  const status = async () => { await Promise.allSettled([...requests]); return { sent, blocked: blocked + (cdp.networkBlocked || 0) }; };
+  const status = async () => { await Promise.allSettled([...requests]); return { sent, blocked }; };
   await call('Page.enable');
+  mainFrame = (await call('Page.getFrameTree')).frameTree?.frame.id;
   await call('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
   await call('Browser.setDownloadBehavior', { behavior: 'deny', ...(cdp.contextId ? { browserContextId: cdp.contextId } : {}) });
   await call('Page.addScriptToEvaluateOnNewDocument', { source: helpers });
@@ -83,9 +96,11 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
   };
   async function act({ do: verb, target = '', text = '' }) {
     if (verb === 'open') {
-      try { if (env.LBU_NO_INTERNET === '1' && new URL(text).origin !== ownOrigin) throw new Error('Network access is disabled.'); await checkedURL(text, { ownOrigin, lookup }); }
-      catch (e) { blocked++; return `refused: ${e.message}`; }
-      const result = await call('Page.navigate', { url: text }); return result.errorText ? `did not load: ${new URL(text).hostname} (${result.errorText})` : '';
+      const url = address(text || target);
+      if (!url) return `not an address: "${text || target}"`;
+      try { if (env.LBU_NO_INTERNET === '1' && url.origin !== ownOrigin) throw new Error('Network access is disabled.'); await checkedURL(url.href, { ownOrigin, lookup }); }
+      catch (e) { if (lookupFailed(e)) return `did not load: ${url.hostname} (${e.code || e.message})`; blocked++; return `refused: ${e.message}`; }
+      const result = await call('Page.navigate', { url: url.href }); return result.errorText ? `did not load: ${url.hostname} (${result.errorText})` : '';
     }
     if (verb === 'wait') {
       const read = () => run('document.body?.innerText || ""').catch(() => ''), was = await read();

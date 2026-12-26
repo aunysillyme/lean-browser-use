@@ -92,7 +92,6 @@ export async function launch({ show = false, env = process.env, executable = fin
         const end = cdp.close.bind(cdp);
         cdp.contextId = context;
         cdp.setOrigin = origin => gate.setOrigin(origin);
-        Object.defineProperty(cdp, 'networkBlocked', { get: () => gate.blocked });
         cdp.close = () => { tabs.delete(cdp); end(); browser.close(); if (proxies.delete(gate)) return gate.close(); };
         return cdp;
       } catch (e) { browser.close(); if (gate && proxies.delete(gate)) await gate.close(); throw e; }

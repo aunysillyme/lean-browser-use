@@ -92,7 +92,7 @@ const next = (actions = [action('click', '0')]) => ({ value: { actions, notes: '
 test('click checks its closing quote and restarts clean with the next reader', async t => {
   const seen = [], run = setup(t, { askJSON: async options => { seen.push(options.model.id); return options.model.provider === 'openai' ? found('Not on the page') : found(); } });
   const result = await click(['Read https://example.com'], run.options);
-  assert.equal(result.exitCode, 0); assert.deepEqual(seen, ['gpt-6-luna', 'gemini-helium']); assert.equal(run.contexts, 2); assert.equal(run.closed, 1); assert.equal(run.pageClosed, 2);
+  assert.equal(result.exitCode, 0); assert.deepEqual(seen, ['gpt-6-luna', 'gpt-6-luna', 'gemini-helium']); assert.equal(run.contexts, 2); assert.equal(run.closed, 1); assert.equal(run.pageClosed, 2);
   assert.equal(result.rows[0].model, 'gemini-helium');
 });
 test('unproven quote from every reader returns false', async t => {
@@ -162,14 +162,15 @@ test('real browser: local page, shadow controls, guards, origin blocking and suc
   if (!find()) return t.skip('Chrome, Chromium, Edge and Brave are unavailable.');
   let forbidden = 0;
   const other = http.createServer((req, res) => { forbidden++; res.end('private'); }); other.listen(0, '127.0.0.1'); await once(other, 'listening');
-  const server = http.createServer((req, res) => { res.setHeader('Content-Type', 'text/html'); res.end(`<p>The date is Friday.</p><input type="password" aria-label="Password"><button onclick="document.body.dataset.sent='yes'">Send</button><button onclick="this.textContent='Accepted'">Accept</button><form><textarea aria-label="Message"></textarea><button>Continue</button></form><form role="search" onsubmit="event.preventDefault(); document.body.dataset.search='yes'"><input name="q" aria-label="Query"><button>Search</button></form><div id="shadow"></div><script>shadow.attachShadow({mode:'open'}).innerHTML='<button>Shadow Next</button>';fetch('http://127.0.0.1:${other.address().port}/private').catch(()=>{});</script>`); });
+  const server = http.createServer((req, res) => { res.setHeader('Content-Type', 'text/html'); res.end(`<p>The date is Friday.</p><input type="password" aria-label="Password"><button onclick="document.body.dataset.sent='yes'">Send</button><button onclick="this.textContent='Accepted'">Accept</button><form><textarea aria-label="Message"></textarea><button>Continue</button></form><form role="search" onsubmit="event.preventDefault(); document.body.dataset.search='yes'"><input name="q" aria-label="Query"><button>Search</button></form><a href="#t" title="The Whole Long Title">The Whole ...</a><div id="shadow"></div><script>shadow.attachShadow({mode:'open'}).innerHTML='<button>Shadow Next</button>';fetch('http://127.0.0.1:${other.address().port}/private').catch(()=>{});</script>`); });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => { server.closeAllConnections(); server.close(); other.closeAllConnections(); other.close(); });
   const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await launch(); t.after(() => browser.close());
   const page = await createPage(await browser.tab(), { ownOrigin: origin });
   const loaded = await page.batch([action('open', '', origin)]);
-  assert.match(loaded.text, /Friday/); assert.ok(loaded.controls.some(c => c.includes('Shadow Next'))); assert.ok(loaded.blocked); assert.equal(forbidden, 0);
+  assert.match(loaded.text, /Friday/); assert.ok(loaded.controls.some(c => c.includes('Shadow Next'))); assert.equal(loaded.blocked, 0); assert.equal(forbidden, 0);
+  assert.ok(loaded.controls.some(c => c.includes('The Whole Long Title')));
   for (const step of [action('type', 'Password', 'secret'), action('click', 'Send'), action('click', 'Continue')]) assert.match((await page.batch([step])).note, /^ASK:/);
   assert.equal((await page.batch([action('click', 'Accept')])).note, '');
   assert.equal((await page.batch([action('type', 'Query', 'date'), action('click', 'Search')])).note, '');
@@ -217,4 +218,34 @@ test('Enter on a Send control and common sign-in labels require approval', async
   assert.match((await page.batch([action('key', '', 'Enter')])).note, /^ASK:/);
   assert.equal(cdp.calls.filter(([method]) => method.startsWith('Input.')).length, 0);
   for (const label of ['Sign-in', 'Log-in', 'Checks out', 'Purchase']) assert.match(guard(control({ label }), 'click'), /^ASK:/);
+});
+test('a refused tracker keeps the task going; a refused main page ends it', async () => {
+  const cdp = fakeCDP(), original = cdp.call;
+  cdp.call = async (method, params) => method === 'Page.getFrameTree' ? { frameTree: { frame: { id: 'main' } } } : original(method, params);
+  const page = await createPage(cdp, { settleMs: 0 }), url = `http://${[10, 0, 0, 1].join('.')}/`;
+  await cdp.events['Fetch.requestPaused']({ requestId: 'pixel', resourceType: 'Image', frameId: 'main', request: { url } });
+  await cdp.events['Fetch.requestPaused']({ requestId: 'frame', resourceType: 'Document', frameId: 'child', request: { url } });
+  assert.equal((await page.status()).blocked, 0);
+  await cdp.events['Fetch.requestPaused']({ requestId: 'top', resourceType: 'Document', frameId: 'main', request: { url } });
+  assert.equal((await page.status()).blocked, 1);
+  assert.equal(cdp.calls.filter(([m]) => m === 'Fetch.failRequest').length, 3);
+});
+test('open accepts an address without https or in target; a wrong one is a note', async () => {
+  const cdp = fakeCDP(), page = await createPage(cdp, { settleMs: 0, lookup: async host => { if (host === 'gone.example') throw Object.assign(new Error('missing'), { code: 'ENOTFOUND' }); return [{ address: [93, 184, 216, 34].join('.'), family: 4 }]; } });
+  for (const step of [action('open', '', 'example.com/a'), action('open', 'https://example.com/a')]) assert.equal((await page.batch([step])).url, 'https://example.com/a');
+  for (const [text, note] of [['Sport', /not an address/], ['https://gone.example', /did not load/]]) { const state = await page.batch([action('open', '', text)]); assert.match(state.note, note); assert.equal(state.blocked, 0); }
+  assert.equal((await page.batch([action('open', '', `http://${[127, 0, 0, 1].join('.')}/`)])).blocked, 1);
+});
+test('quotes match across lines and controls of one page, never across pages', async t => {
+  const pages = [{ url: 'https://example.com', text: 'Blue Book\nIn stock', controls: ['0 a Blue Book, the full title'] }, { url: 'https://example.com/b', text: '£5.00', controls: [] }];
+  for (const [quote, ok] of [['Blue Book, the full title\nIn stock', true], ['Blue Book\n£5.00', false]]) {
+    let turn = 0;
+    const run = setup(t, { createPage: async () => ({ state: async () => pages[0], labels: async a => a, batch: async () => ({ ran: 1, note: '', ...pages[1] }), close: async () => {} }), askJSON: async () => turn++ ? found(quote) : next() });
+    assert.equal((await click(['Read https://example.com'], { ...run.options, env: { ...run.options.env, GEMINI_API_KEY: '' } })).rows[0].ok, ok);
+  }
+});
+test('the address in the task opens before the first model turn', async t => {
+  const opened = [], run = setup(t, { createPage: async () => ({ state: async () => ({ url: 'about:blank', text: '' }), labels: async a => a, batch: async actions => { opened.push(actions[0]); return { ran: 1, note: '', url: 'https://example.com/x', text: 'The date is Friday.' }; }, close: async () => {} }) });
+  const result = await click(['Open https://example.com/x, then read the date'], run.options);
+  assert.equal(result.rows[0].calls, 1); assert.deepEqual(opened, [action('open', '', 'https://example.com/x')]);
 });
