@@ -97,6 +97,15 @@ test('README quantities are backed by proof or captured program output', t => {
   }
   assert.ok(prose.indexOf('| Run 1 cost |') < prose.indexOf('| Run 2 cost |'));
   assert.ok(prose.indexOf('| Run 2 cost |') < prose.indexOf('| Per browser step (median tokens) |'));
+  // The table at the top is the saved ask-and-click benchmark, rounded.
+  const { fresh } = JSON.parse(read('proof/web-benchmark.json')).sets, { browser, lean } = fresh.median, less = key => `${Math.round(fresh.percent_less[key])}% less`;
+  const k = n => `${Math.round(n / 1000)}K`;
+  assert.ok(prose.includes(`| Cost, helper included | $${browser.total_usd.toFixed(3)} | $${lean.total_usd.toFixed(3)} | ${less('total_usd')} |`));
+  assert.ok(prose.includes(`| Claude tokens | ${k(browser.claude_tokens)} | ${k(lean.claude_tokens)} | ${less('claude_tokens')} |`));
+  assert.ok(prose.includes(`| Time | ${browser.seconds.toFixed(1)} s | ${lean.seconds.toFixed(1)} s | ${less('seconds')} |`));
+  const answers = arm => fresh.rows.filter(r => r.arm === arm).reduce((all, r) => [all[0] + r.right, all[1] + r.of], [0, 0]).join('/');
+  assert.ok(prose.includes(`| Right answers | ${answers('browser')} | ${answers('lean')} |`));
+  for (const n of [browser.seconds, lean.seconds, browser.total_usd, lean.total_usd]) supported.add(Number(n.toFixed(1))).add(Number(n.toFixed(3)));
   const llms = read('llms.txt');
   assert.doesNotMatch(llms, /about half/i);
   assert.ok(llms.includes(`about ${Math.round(value('paired_step_ratio'))}x fewer tokens per browser step`));

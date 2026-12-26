@@ -1,6 +1,40 @@
 # Paired browser cost and token benchmark
 
-Two paired runs measured dollar cost and context in Claude Code on 2026-10-25. The best measured dollar saving was 25.26%, rounded to the public headline "about 25% cheaper browser use". The token sections below retain the browser-step and whole-run breakdowns.
+Two benchmarks are kept here. The first covers `ask` and `click`, added in 0.2.0. The second covers the runner agent, measured on an earlier version.
+
+## Ask and click against a plain browser
+
+Measured on 2026-12-26 with Claude Code 2.1.336 and Claude Sonnet 5.6, on a clean Linux machine.
+
+| Task set | Runs a side | Plain browser cost | 0.2.0 cost | Cost | Claude tokens | Time |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fresh | 6 | $0.110 | $0.055 | 50% less | 69% less | 27% less |
+| Second | 3 | $0.084 | $0.065 | 23% less | 63% less | 16% less |
+| Tuned | 3 | $0.099 | $0.071 | 28% less | 71% less | 20% less |
+
+Values are medians. Every answer was right on both sides, and 0.2.0 cost less in each of the 12 paired runs.
+
+- **Fresh** tasks were written after the last change to the commands and run once. The README table uses them.
+- **Second** and **tuned** tasks were seen while the commands were being built, then run again on the finished code.
+
+Each set holds four public tasks: one question across three pages, and three that need clicking, searching or choosing. The plain side is Claude Code driving a browser through [Playwright MCP](https://github.com/microsoft/playwright-mcp) 0.0.88. The other side is the same prompt with this package. Every run starts from an empty Claude Code config, and the sides alternate on one machine.
+
+Cost is what Claude Code reports plus every logged helper call at list prices. Both an OpenAI and a Gemini key were set, so Gemini Helium could redo what GPT-6 Luna failed to prove. A helper call that times out reports no tokens, so a real bill can be slightly higher.
+
+In earlier runs on unfinished code, single runs cost more than the plain browser, one of them $0.41. The causes were fixed before these runs. An answer that fails its proof check still costs extra, because the backup model and Claude look again.
+
+Version 0.1.5 is not in this table. Its runner needs Claude in Chrome or the desktop Browser pane, which a machine without a screen cannot run.
+
+```sh
+node scripts/show-bench.mjs fresh
+node scripts/bench.mjs --set fresh --runs 3
+```
+
+The first command prints every saved run from [proof/web-benchmark.json](../proof/web-benchmark.json). The second repeats the measurement with your own keys and costs real money.
+
+## The runner agent
+
+Two paired runs measured dollar cost and context in Claude Code on 2026-10-25. The best measured dollar saving was 25.26%, rounded to about 25%. The token sections below retain the browser-step and whole-run breakdowns.
 
 ## What it cost in dollars
 

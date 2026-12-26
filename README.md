@@ -7,6 +7,18 @@
 
 **Cut browser use cost 3% to 25% (about 14% across two runs) in Claude Code: run page work in a fresh runner, send it in bulk, and see your own saving.**
 
+| New public web tasks | Plain browser | 0.2.0 | Change |
+| --- | --- | --- | --- |
+| Cost, helper included | $0.110 | $0.055 | 50% less |
+| Claude tokens | 188K | 59K | 69% less |
+| Time | 30.6 s | 22.3 s | 27% less |
+| Right answers | 24/24 | 24/24 | Same |
+
+![Terminal recording: the saved benchmark prints six runs a side, then medians of $0.110 against $0.055, 188K against 59K Claude tokens and 30.6 against 22.3 seconds](docs/proof.gif)
+
+Medians of six runs a side on four tasks, using `ask` and `click` with an OpenAI and a Gemini key.
+Two other task sets cost 23% and 28% less, and 0.2.0 was cheaper in all 12 paired runs: [how it was measured](docs/benchmark.md#ask-and-click-against-a-plain-browser).
+
 For Claude Code users who run browser work in their sessions.
 You get a skill, a runner agent (a fresh subagent that does the browser work), three hooks and a token meter (the `measure` command that counts tokens per step).
 Next: start a fresh Claude Code session and ask it to use the `lean-browser-use` skill.
@@ -14,7 +26,7 @@ Next: start a fresh Claude Code session and ask it to use the `lean-browser-use`
 Bulk means many steps and reads sent in one call; a packet is the brief that carries those steps.
 A guard is a small hook that blocks a wasteful or unsafe step.
 
-In two measured runs the same browser task cost 3% and 25% less than in a plain session, about 14% less together (list API prices).
+With no key, the skill uses the runner agent. In two measured runs the same browser task cost 3% and 25% less than in a plain session, about 14% less together (list API prices).
 A browser step re-reads about 3x fewer tokens in the runner; the whole run reads a few percent more tokens, but the runner uses a cheaper model, so the bill falls: [see the benchmark](docs/benchmark.md).
 
 ```sh
@@ -48,6 +60,8 @@ The installer has 0 runtime dependencies. [Package measurements](proof/results.j
 The installer manages the package files and hooks in your Claude config, works offline, and leaves optional tool installation to you.
 
 ## What it saves
+
+The runner agent, measured on an earlier version:
 
 | Measurement | Plain session | Skill and runner | Change / token ratio |
 | --- | --- | --- | --- |

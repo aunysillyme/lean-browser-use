@@ -5,7 +5,7 @@ import { performance } from 'node:perf_hooks';
 import { root } from '../src/paths.mjs';
 import { captured, readJSON } from '../src/util.mjs';
 
-const measured = '2026-11-28', expires = '2027-02-28';
+const measured = '2026-12-26', expires = '2027-03-26';
 const rows = [];
 const record = (id, claim, value, unit, how) => rows.push({ id, claim, value, unit, measured, expires, how });
 function recordBenchmark() {
@@ -35,6 +35,18 @@ function recordBenchmark() {
     ['paired_cost_pooled_saving_percent', 'Pooled dollar saving across two measured runs on one setup', -cost.derived.pooled_percent, 'percent']
   ];
   for (const [id, claim, value, unit] of values) rows.push({ id, claim, value, unit, measured: benchmark.measured, how: 'see docs/benchmark.md' });
+  const web = readJSON(path.join(root, 'proof/web-benchmark.json')), { median, percent_less: less, runs_per_side: runs } = web.sets.fresh;
+  const add = (id, claim, value, unit) => rows.push({ id: `web_${id}`, claim: `Ask and click benchmark: ${claim}`, value, unit, measured: web.measured, how: 'node scripts/show-bench.mjs' });
+  for (const [key, name, unit] of [['total_usd', 'dollar cost, helper included', 'usd'], ['claude_tokens', 'Claude tokens', 'tokens'], ['seconds', 'time', 'seconds']]) {
+    add(`${key}_plain`, `plain browser median ${name}`, median.browser[key], unit);
+    add(`${key}_package`, `package median ${name}`, median.lean[key], unit);
+    add(`${key}_saving`, `median saving in ${name}`, Math.round(less[key]), 'percent');
+  }
+  add('runs_per_side', 'runs on each side', runs, 'runs');
+  for (const name of ['second', 'tuned']) add(`${name}_saving`, `median cost saving on the ${name} task set, used while building`, Math.round(web.sets[name].percent_less.total_usd), 'percent');
+  const all = Object.values(web.sets).flatMap(set => set.rows.filter(r => r.arm === 'lean').map(r => [r, set.rows.find(p => p.arm === 'browser' && p.run === r.run)]));
+  add('pairs', 'paired runs over all task sets', all.length, 'pairs');
+  add('pairs_cheaper', 'paired runs where the package cost less', all.filter(([lean, plain]) => lean.total_usd < plain.total_usd).length, 'pairs');
 }
 const proofPath = path.join(root, 'proof/results.json');
 const mode = process.argv[2];

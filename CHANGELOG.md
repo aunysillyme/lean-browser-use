@@ -12,6 +12,7 @@ All notable changes to this project are documented here, following [Keep a Chang
 - `click` does public page tasks in a separate empty browser and stops before it sends, buys, deletes or signs in.
 - Both use your own OpenAI or Gemini key. With no key, the skill uses the runner agent as before.
 - `measure` reports helper model cost and whole-run totals.
+- On new public tasks, `ask` and `click` cost 50% less than a plain browser and used 69% fewer Claude tokens. Two other sets cost 23% and 28% less.
 - `scripts/bench.mjs` compares the package with a plain browser on the same tasks.
 
 ### Changed

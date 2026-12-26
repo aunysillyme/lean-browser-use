@@ -1,0 +1,607 @@
+{
+  "version": "0.2.0",
+  "measured": "2026-12-26",
+  "model": "claude-sonnet-5-6",
+  "claude_code": "2.1.336 (Claude Code)",
+  "node": "v22.23.5",
+  "conditions": "Clean Linux machine, new Claude Code config each run, one session at a time, sides alternating. Plain browser: Claude Code with Playwright MCP 0.0.88. total_usd is the cost Claude Code reports plus every logged helper call at list prices. Keys set: OpenAI and Gemini.",
+  "sets": {
+    "fresh": {
+      "about": "Written after the last change to the commands, run once.",
+      "runs_per_side": 6,
+      "tasks": [
+        "From https://peps.python.org/pep-0008/ , https://peps.python.org/pep-0020/ and https://peps.python.org/pep-0257/ give the date each PEP was created, exactly as its page states it.",
+        "On https://www.scrapethissite.com/pages/ajax-javascript/ choose 2015 and give the title of the film with the most awards and how many it won.",
+        "On https://webscraper.io/test-sites/e-commerce/allinone open Computers, then Tablets, and give the name and price of the cheapest tablet.",
+        "On https://www.iana.org/domains/root/db open the entry for .museum and give its WHOIS server."
+      ],
+      "median": {
+        "browser": {
+          "right": 4.0,
+          "seconds": 30.6,
+          "claude_tokens": 187994.5,
+          "total_usd": 0.110115
+        },
+        "lean": {
+          "right": 4.0,
+          "seconds": 22.3,
+          "claude_tokens": 58746.0,
+          "total_usd": 0.054785
+        }
+      },
+      "percent_less": {
+        "total_usd": 50.2,
+        "claude_tokens": 68.8,
+        "seconds": 27.1
+      },
+      "rows": [
+        {
+          "arm": "browser",
+          "run": 1,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 30.4,
+          "turns": 22,
+          "claude_tokens": 154856,
+          "claude_output": 1792,
+          "claude_usd": 0.09866,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.09866
+        },
+        {
+          "arm": "lean",
+          "run": 1,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 20.2,
+          "turns": 5,
+          "claude_tokens": 58768,
+          "claude_output": 1024,
+          "claude_usd": 0.05192,
+          "helper_calls": 11,
+          "helper_tokens": 24507,
+          "helper_usd": 0.00275,
+          "total_usd": 0.05468
+        },
+        {
+          "arm": "lean",
+          "run": 2,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 19.5,
+          "turns": 5,
+          "claude_tokens": 58690,
+          "claude_output": 826,
+          "claude_usd": 0.04963,
+          "helper_calls": 15,
+          "helper_tokens": 45893,
+          "helper_usd": 0.00499,
+          "total_usd": 0.05462
+        },
+        {
+          "arm": "browser",
+          "run": 2,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 27.9,
+          "turns": 23,
+          "claude_tokens": 140269,
+          "claude_output": 1959,
+          "claude_usd": 0.10563,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.10563
+        },
+        {
+          "arm": "browser",
+          "run": 3,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 35,
+          "turns": 26,
+          "claude_tokens": 228735,
+          "claude_output": 2131,
+          "claude_usd": 0.11876,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.11876
+        },
+        {
+          "arm": "lean",
+          "run": 3,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 35.6,
+          "turns": 5,
+          "claude_tokens": 58786,
+          "claude_output": 1017,
+          "claude_usd": 0.05192,
+          "helper_calls": 18,
+          "helper_tokens": 55671,
+          "helper_usd": 0.00593,
+          "total_usd": 0.05785
+        },
+        {
+          "arm": "browser",
+          "run": 4,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 30.8,
+          "turns": 23,
+          "claude_tokens": 227394,
+          "claude_output": 1986,
+          "claude_usd": 0.11121,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.11121
+        },
+        {
+          "arm": "lean",
+          "run": 4,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 24.4,
+          "turns": 5,
+          "claude_tokens": 58725,
+          "claude_output": 826,
+          "claude_usd": 0.04977,
+          "helper_calls": 14,
+          "helper_tokens": 34805,
+          "helper_usd": 0.00379,
+          "total_usd": 0.05356
+        },
+        {
+          "arm": "lean",
+          "run": 5,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 26.1,
+          "turns": 5,
+          "claude_tokens": 58754,
+          "claude_output": 976,
+          "claude_usd": 0.05139,
+          "helper_calls": 15,
+          "helper_tokens": 35598,
+          "helper_usd": 0.00389,
+          "total_usd": 0.05528
+        },
+        {
+          "arm": "browser",
+          "run": 5,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 26.8,
+          "turns": 23,
+          "claude_tokens": 164649,
+          "claude_output": 2047,
+          "claude_usd": 0.10902,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.10902
+        },
+        {
+          "arm": "browser",
+          "run": 6,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 31.3,
+          "turns": 25,
+          "claude_tokens": 211340,
+          "claude_output": 2093,
+          "claude_usd": 0.11369,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.11369
+        },
+        {
+          "arm": "lean",
+          "run": 6,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 20.2,
+          "turns": 5,
+          "claude_tokens": 58738,
+          "claude_output": 943,
+          "claude_usd": 0.05099,
+          "helper_calls": 14,
+          "helper_tokens": 35630,
+          "helper_usd": 0.0039,
+          "total_usd": 0.05489
+        }
+      ]
+    },
+    "second": {
+      "about": "Seen while building the commands.",
+      "runs_per_side": 3,
+      "tasks": [
+        "On https://books.toscrape.com open the Travel category and give the title and price of the cheapest book there.",
+        "On https://www.scrapethissite.com/pages/forms/ search for \"Boston Bruins\" and give their wins and losses in 1990.",
+        "From https://en.wikipedia.org/wiki/Mount_Everest , https://en.wikipedia.org/wiki/K2 and https://en.wikipedia.org/wiki/Kangchenjunga give each mountain's elevation in metres, exactly as the box at the top of its page states it.",
+        "On https://the-internet.herokuapp.com/dynamic_loading/2 press Start, wait for it to finish, and give the text that appears."
+      ],
+      "median": {
+        "browser": {
+          "right": 4,
+          "seconds": 29.1,
+          "claude_tokens": 157395,
+          "total_usd": 0.08447
+        },
+        "lean": {
+          "right": 4,
+          "seconds": 24.4,
+          "claude_tokens": 58973,
+          "total_usd": 0.06471
+        }
+      },
+      "percent_less": {
+        "total_usd": 23.4,
+        "claude_tokens": 62.5,
+        "seconds": 16.2
+      },
+      "rows": [
+        {
+          "arm": "browser",
+          "run": 1,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 30.5,
+          "turns": 18,
+          "claude_tokens": 159410,
+          "claude_output": 1889,
+          "claude_usd": 0.08856,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.08856
+        },
+        {
+          "arm": "lean",
+          "run": 1,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 28.8,
+          "turns": 6,
+          "claude_tokens": 80887,
+          "claude_output": 1487,
+          "claude_usd": 0.06221,
+          "helper_calls": 12,
+          "helper_tokens": 95647,
+          "helper_usd": 0.00985,
+          "total_usd": 0.07207
+        },
+        {
+          "arm": "lean",
+          "run": 2,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 24.4,
+          "turns": 5,
+          "claude_tokens": 58973,
+          "claude_output": 1259,
+          "claude_usd": 0.05498,
+          "helper_calls": 10,
+          "helper_tokens": 94378,
+          "helper_usd": 0.00973,
+          "total_usd": 0.06471
+        },
+        {
+          "arm": "browser",
+          "run": 2,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 28,
+          "turns": 17,
+          "claude_tokens": 135938,
+          "claude_output": 1818,
+          "claude_usd": 0.08397,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.08397
+        },
+        {
+          "arm": "browser",
+          "run": 3,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 29.1,
+          "turns": 17,
+          "claude_tokens": 157395,
+          "claude_output": 1833,
+          "claude_usd": 0.08447,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.08447
+        },
+        {
+          "arm": "lean",
+          "run": 3,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 21.8,
+          "turns": 5,
+          "claude_tokens": 58911,
+          "claude_output": 939,
+          "claude_usd": 0.05153,
+          "helper_calls": 10,
+          "helper_tokens": 94252,
+          "helper_usd": 0.00967,
+          "total_usd": 0.06119
+        }
+      ]
+    },
+    "tuned": {
+      "about": "Used while building the commands.",
+      "runs_per_side": 3,
+      "tasks": [
+        "On https://books.toscrape.com open the Mystery category, go to page 2, and give the title and price of the last book listed there.",
+        "On https://quotes.toscrape.com/search.aspx choose author Albert Einstein, then tag \"world\", press Search, and give the quote.",
+        "From https://en.wikipedia.org/wiki/Brooklyn_Bridge , https://en.wikipedia.org/wiki/Manhattan_Bridge and https://en.wikipedia.org/wiki/Williamsburg_Bridge give the year each bridge opened.",
+        "On https://www.gutenberg.org search for \"Frankenstein Shelley\", open the most downloaded result, and give its EBook number."
+      ],
+      "median": {
+        "browser": {
+          "right": 4,
+          "seconds": 30,
+          "claude_tokens": 199767,
+          "total_usd": 0.09872
+        },
+        "lean": {
+          "right": 4,
+          "seconds": 23.9,
+          "claude_tokens": 58845,
+          "total_usd": 0.07121
+        }
+      },
+      "percent_less": {
+        "total_usd": 27.9,
+        "claude_tokens": 70.5,
+        "seconds": 20.3
+      },
+      "rows": [
+        {
+          "arm": "browser",
+          "run": 1,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 25.8,
+          "turns": 21,
+          "claude_tokens": 146485,
+          "claude_output": 2198,
+          "claude_usd": 0.09872,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.09872
+        },
+        {
+          "arm": "lean",
+          "run": 1,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 19.2,
+          "turns": 5,
+          "claude_tokens": 58746,
+          "claude_output": 850,
+          "claude_usd": 0.05,
+          "helper_calls": 14,
+          "helper_tokens": 188710,
+          "helper_usd": 0.01927,
+          "total_usd": 0.06926
+        },
+        {
+          "arm": "lean",
+          "run": 2,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 24.8,
+          "turns": 5,
+          "claude_tokens": 58850,
+          "claude_output": 1009,
+          "claude_usd": 0.052,
+          "helper_calls": 15,
+          "helper_tokens": 188602,
+          "helper_usd": 0.01921,
+          "total_usd": 0.07121
+        },
+        {
+          "arm": "browser",
+          "run": 2,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 41.3,
+          "turns": 26,
+          "claude_tokens": 275850,
+          "claude_output": 2712,
+          "claude_usd": 0.12211,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.12211
+        },
+        {
+          "arm": "browser",
+          "run": 3,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 30,
+          "turns": 19,
+          "claude_tokens": 199767,
+          "claude_output": 1938,
+          "claude_usd": 0.09465,
+          "helper_calls": 0,
+          "helper_tokens": 0,
+          "helper_usd": 0,
+          "total_usd": 0.09465
+        },
+        {
+          "arm": "lean",
+          "run": 3,
+          "right": 4,
+          "of": 4,
+          "each": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "seconds": 23.9,
+          "turns": 5,
+          "claude_tokens": 58845,
+          "claude_output": 1006,
+          "claude_usd": 0.05195,
+          "helper_calls": 14,
+          "helper_tokens": 188709,
+          "helper_usd": 0.01927,
+          "total_usd": 0.07122
+        }
+      ]
+    }
+  }
+}
