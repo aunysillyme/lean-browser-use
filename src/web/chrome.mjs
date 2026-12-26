@@ -56,7 +56,8 @@ export async function launch({ show = false, env = process.env, executable = fin
       if (!exited) await Promise.race([once(child, 'exit').catch(() => {}), sleep(1500)]);
       await sleep(150);
     }
-    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+    try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+    catch { console.error(`Warning: remove the temporary browser folder ${folder}`); }
     for (const signal of signals) process.removeListener(signal, handlers[signal]);
   })();
   const handlers = Object.fromEntries(signals.map(signal => [signal, () => { close().finally(() => process.exit(128 + ({ SIGINT: 2, SIGTERM: 15, SIGHUP: 1 })[signal])); }]));
@@ -99,12 +100,13 @@ export async function launch({ show = false, env = process.env, executable = fin
   } catch (e) { await close(); throw e; }
 }
 export async function render(url, options = {}) {
-  const browser = await launch(options);
+  const browser = options.browser ? await options.browser : await launch(options);
+  let page;
   try {
     const { createPage } = await import('./page.mjs');
-    const page = await createPage(await browser.tab(), { env: options.env });
+    page = await createPage(await browser.tab(), { env: options.env });
     const result = await page.batch([{ do: 'open', target: '', text: url }]);
     if (result.note || result.error) throw new Error(result.note || result.error);
     return await page.text();
-  } finally { await browser.close(); }
+  } finally { await page?.close(); if (!options.browser) await browser.close(); }
 }

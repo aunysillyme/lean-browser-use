@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { launch } from './chrome.mjs';
 import { createPage } from './page.mjs';
-import { trap, wholePages } from './screen.mjs';
+import { trap, supported, wholePages } from './screen.mjs';
 import { readers, noKey, session, redact } from './model.mjs';
 import { cacheDir, readLines, write } from './cache.mjs';
 import { pool, normalize } from './ask.mjs';
@@ -29,13 +29,14 @@ export async function click(tasks, options = {}) {
     const rows = await pool(tasks, 4, async task => {
       const start = Date.now(), address = addressOf(task), ownOrigin = address?.origin, host = address?.host || '';
       const { call, usage } = session('click', options);
-      const checks = new Map(); let calls = 0, memory = false;
-      let row = { task, answer: '', ok: false, ask: false, why: '', url: '', model: '', calls: 0, memory: false, trap: false, blocked: false, usd: 0, seconds: 0 };
+      const checks = new Map(); let calls = 0, memory = false, steers = null;
+      let row = { task, answer: '', quote: '', ok: false, ask: false, why: '', url: '', model: '', calls: 0, memory: false, trap: false, blocked: false, usd: 0, seconds: 0 };
       const screenText = text => { if (text) checks.set(text, Promise.resolve().then(() => (options.trap || trap)(text, { ...options, env, askJSON: call })).catch(() => null)); };
       const screen = state => {
-        if (!state.text || checks.has(state.text)) return;
+        const text = [state.title, ...(state.controls || []), state.text].filter(Boolean).join('\n');
+        if (!state.text || checks.has(text)) return;
         anyRead = true;
-        if (whole) screenText(state.text);
+        if (whole) screenText(text);
       };
       for (const model of models) {
         let page;
@@ -77,6 +78,11 @@ export async function click(tasks, options = {}) {
               row.answer = result.answer; row.quote = result.quote;
               row.ok = !result.actions.length && !!result.answer.trim() && proven(result.quote, seen);
               row.why = row.ok ? '' : 'The closing quote was not on a page seen.';
+              if (row.ok) {
+                const [check] = await (options.supported || supported)([{ question: `Report what this task asks for; its steps were already done: ${task}`, answer: row.answer, quotes: [{ url: row.url, text: row.quote }] }], { ...options, env, askJSON: call });
+                steers = check.steers;
+                if (!(check.score >= 0.5)) { row.ok = false; row.why = 'The quote does not prove the answer.'; }
+              }
               if (!row.ok && !reminder) { reminder = 'quote: copy the exact text from this page that proves the answer, one line per passage.'; continue; }
               break;
             }
@@ -112,10 +118,11 @@ export async function click(tasks, options = {}) {
         }
         if (row.ok || row.ask || row.blocked || row.sent) break;
       }
-      if (!whole) screenText([row.answer, row.quote, row.why].filter(Boolean).join('\n'));
+      // What reaches Claude is always screened: by the proof check when it passed, else on its own.
+      if (whole || !row.ok || steers !== false) screenText([row.answer, row.quote, row.why, row.url].filter(Boolean).join('\n'));
       const scores = await Promise.all(checks.values());
       row.trap = scores.includes(true) ? true : scores.includes(null) ? null : false;
-      delete row.sent; delete row.quote;
+      delete row.sent;
       return { ...row, calls, memory, usd: usage.usd, seconds: (Date.now() - start) / 1000 };
     });
     return { rows, exitCode: rows.every(r => r.ok) ? 0 : anyRead ? 1 : 4 };

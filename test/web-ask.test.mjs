@@ -139,3 +139,7 @@ test('without Jev, only answers and quotes are screened, in one check', async t 
     assert.equal(prompts.length, 1); assert.ok(prompts[0].length < 500);
   }
 });
+test('an address after a question is still a page', () => {
+  const result = cli(['ask', 'https://a.example', '-q', 'When?', 'https://b.example', '-q', 'Where?'], { env: { ...process.env, OPENAI_API_KEY: 'reader-test', GEMINI_API_KEY: '', TYPESAFE_API_KEY: '', LBU_NO_INTERNET: '1', LBU_CHROME: '/missing', PATH: '' } });
+  assert.match(result.stdout, /b\.example/); assert.doesNotMatch(result.stdout, /"q":"https/);
+});

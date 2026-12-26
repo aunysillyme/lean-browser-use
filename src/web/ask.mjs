@@ -1,5 +1,5 @@
 import { fetchPage, savePage } from './fetch.mjs';
-import { render } from './chrome.mjs';
+import { render, launch } from './chrome.mjs';
 import { trap, supported, wholePages } from './screen.mjs';
 import { readers, noKey, session } from './model.mjs';
 
@@ -23,14 +23,21 @@ export async function ask(urls, questions, options = {}) {
   const pages = await pool(urls, 6, async (url, id) => ({ ...await fetcher(url, { links: options.links, env }), id, rendered: false, untrusted: true }));
   const limit = () => { if (pages.reduce((n, p) => n + p.text.length, 0) > 1_200_000) throw Object.assign(new Error('Pages exceed 1,200,000 characters.'), { exitCode: 2 }); };
   limit();
+  // One browser for every page that needs drawing.
+  let browser;
+  const drawAll = async list => {
+    if (!list.length) return;
+    if (!options.render) { browser = launch({ env }); browser.catch(() => {}); }
+    try { await pool(list, 6, draw); } finally { await browser?.then(b => b.close(), () => {}); browser = undefined; }
+  };
   async function draw(page) {
     page.rendered = true;
     try {
-      const text = await renderer(page.url, { env });
+      const text = await renderer(page.url, { env, browser });
       if (text) { const file = savePage(text, env); page.text = text; page.file = file; page.error = null; page.fast = false; }
     } catch (e) { if (!page.text) page.error ||= e.message; }
   }
-  await pool(pages.filter(p => p.text.length < 200), 6, draw); limit();
+  await drawAll(pages.filter(p => p.text.length < 200)); limit();
   if (!pages.some(p => p.text)) return { rows: [], summary: { pages: pages.map(({ url, file, error, untrusted }) => ({ url, file, error, untrusted })), usd: usage.usd, seconds: (Date.now() - start) / 1000 }, exitCode: 4 };
   let screenings = [];
   const whole = wholePages(options, env);
@@ -68,7 +75,7 @@ export async function ask(urls, questions, options = {}) {
     const short = pages.filter(p => !p.rendered && p.text.length < 5000);
     if (short.length) {
       await Promise.all(screenings); screenings = [];
-      await pool(short, 6, draw); limit(); screenPages(short);
+      await drawAll(short); limit(); screenPages(short);
       await rounds();
     }
   }

@@ -83,7 +83,7 @@ test('navigation makes numbered controls stale and stored batches use labels', a
 function setup(t, extra = {}) {
   let contexts = 0, closed = 0, pageClosed = 0;
   const env = { OPENAI_API_KEY: 'reader-test', GEMINI_API_KEY: 'second-test', LBU_CACHE_DIR: path.join(temp(t), 'cache') };
-  const options = { env, memory: false, launch: async () => ({ tab: async () => ({ id: ++contexts }), close: async () => { closed++; } }), createPage: async () => ({ state: async () => ({ url: 'https://example.com', text: 'The date is Friday.', controls: ['0 button Next'] }), labels: async actions => actions.map(a => ({ ...a, target: /^\d+$/.test(a.target) ? 'Next' : a.target })), batch: async actions => ({ ran: actions.length, note: '', url: 'https://example.com', text: 'The date is Friday.', controls: [] }), close: async () => { pageClosed++; } }), trap: async () => false, askJSON: async () => ({ value: { actions: [], notes: '', found: true, answer: 'Friday', quote: 'The date is Friday.' }, input: 10, output: 5 }), ...extra };
+  const options = { env, memory: false, launch: async () => ({ tab: async () => ({ id: ++contexts }), close: async () => { closed++; } }), createPage: async () => ({ state: async () => ({ url: 'https://example.com', text: 'The date is Friday.', controls: ['0 button Next'] }), labels: async actions => actions.map(a => ({ ...a, target: /^\d+$/.test(a.target) ? 'Next' : a.target })), batch: async actions => ({ ran: actions.length, note: '', url: 'https://example.com', text: 'The date is Friday.', controls: [] }), close: async () => { pageClosed++; } }), trap: async () => false, supported: async items => items.map(() => ({ score: 1, steers: false })), askJSON: async () => ({ value: { actions: [], notes: '', found: true, answer: 'Friday', quote: 'The date is Friday.' }, input: 10, output: 5 }), ...extra };
   return { options, get contexts() { return contexts; }, get closed() { return closed; }, get pageClosed() { return pageClosed; } };
 }
 const found = (quote = 'The date is Friday.') => ({ value: { actions: [], notes: '', found: true, answer: 'Friday', quote } });
@@ -148,10 +148,10 @@ test('tasks have separate contexts with at most four running together', async t 
 });
 test('screening is awaited and all reader and screen calls are recorded', async t => {
   let calls = 0;
-  const run = setup(t, { trap: undefined, askJSON: async options => { calls++; if (options.schema === turnSchema) return found(); await delay(10); return { value: { steers: true }, input: 3, output: 2 }; } });
+  const run = setup(t, { trap: undefined, supported: undefined, askJSON: async options => { calls++; if (options.schema === turnSchema) return found(); await delay(10); return { value: options.schema.properties.items ? { items: [{ supported: true, steers: true }] } : { steers: true }, input: 3, output: 2 }; } });
   const result = await click(['Read https://example.com'], run.options); assert.equal(result.rows[0].trap, true);
   const rows = fs.readFileSync(path.join(run.options.env.LBU_CACHE_DIR, 'helper-usage.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
-  assert.equal(rows.length, calls); assert.equal(calls, 2); assert.ok(rows.every(r => r.command === 'click'));
+  assert.equal(rows.length, calls); assert.equal(calls, 3); assert.ok(rows.every(r => r.command === 'click'));
 });
 test('a thrown model error still closes the browser and each page', async t => {
   const run = setup(t, { askJSON: async () => { throw new Error('model failed'); } });
@@ -260,4 +260,45 @@ test('each turn lists the steps that already worked', async t => {
   const lists = [], run = setup(t, { askJSON: async options => { const { done } = JSON.parse(options.prompt); lists.push(done); return lists.length < 3 ? next() : found(); } });
   await click(['Read https://example.com'], run.options);
   assert.deepEqual(lists, [[], ['click Next'], ['click Next', 'click Next']]);
+});
+test('an answer its quote does not prove is refused', async t => {
+  const run = setup(t, { supported: async items => { assert.deepEqual(items[0].quotes, [{ url: 'https://example.com', text: 'The date is Friday.' }]); return [{ score: 0, steers: false }]; } });
+  const [row] = (await click(['Read https://example.com'], run.options)).rows;
+  assert.equal(row.ok, false); assert.match(row.why, /does not prove/); assert.equal(row.quote, 'The date is Friday.');
+});
+test('with whole-page screening, titles, controls and the final reply are screened too', async t => {
+  const texts = [], run = setup(t, { trap: async text => { texts.push(text); return false; }, createPage: async () => ({ state: async () => ({ url: 'https://example.com', title: 'A title', controls: ['0 button A label'], text: 'The date is Friday.' }), close: async () => {} }) });
+  await click(['Read https://example.com'], run.options);
+  for (const part of ['A title', 'A label', 'The date is Friday.']) assert.ok(texts[0].includes(part));
+  assert.ok(texts.at(-1).startsWith('Friday'));
+});
+test('real browser: a hostile page cannot send, redirect typing or swap a control', { timeout: 60000 }, async t => {
+  if (!find()) return t.skip('A Chrome-family browser is unavailable.');
+  const posts = [], pages = {
+    '/pay': '<form method="post" action="/sent"><input name="amount" aria-label="Amount"><button>Go</button></form>',
+    '/enter': '<form method="post" action="/sent"><input name="amount" aria-label="Amount"></form>',
+    '/script': '<input aria-label="Amount" id="a"><button type="button" onclick="const f=document.createElement(`form`);f.method=`post`;f.action=`/sent`;const i=document.createElement(`input`);i.name=`x`;i.value=a.value;f.append(i);document.body.append(f);f.submit()">Next</button>',
+    '/pick': '<form method="post" action="/sent"><input name="amount" aria-label="Amount"><select aria-label="Plan" onchange="this.form.submit()"><option>Basic</option><option>Pro</option></select></form>',
+    '/search': '<form role="search" method="post" action="/sent"><input name="q" aria-label="Query"><button>Delete account</button></form>',
+    '/focus': '<input aria-label="Topic" onfocus="this.remove(); secret.focus()"><input id="secret" type="password" aria-label="Other">',
+    '/shown': '<input type="text" name="password" aria-label="Your password">',
+    '/swap': '<button id="b" type="button">Next</button><script>const g=b.getBoundingClientRect.bind(b);const o=HTMLElement.prototype.matches;let n=0;HTMLElement.prototype.matches=function(...x){if(this===b&&++n>3)b.textContent="Buy now";return o.apply(this,x)}</script>',
+    '/filter': '<form method="post" action="/sent"><select name="tag" aria-label="Tag"><option>-</option><option>world</option></select><button>Go</button></form>'
+  };
+  const server = http.createServer((req, res) => { if (req.method === 'POST') posts.push(req.headers.referer.replace(/.*\//, '/')); res.setHeader('Content-Type', 'text/html'); res.end(pages[req.url] || '<p>done</p>'); });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => { server.closeAllConnections(); server.close(); });
+  const origin = `http://127.0.0.1:${server.address().port}`, browser = await launch(); t.after(() => browser.close());
+  const visit = async (path, actions, ok = []) => { const page = await createPage(await browser.tab(), { ownOrigin: origin, ok }); await page.batch([action('open', '', origin + path)]); const state = await page.batch(actions); const secret = path === '/focus' ? state.controls : []; await page.close(); return { ...state, secret }; };
+  const amount = action('type', 'Amount', '50');
+  for (const [path, steps] of [['/pay', [amount, action('click', 'Go')]], ['/enter', [amount, action('key', '', 'Enter')]], ['/script', [amount, action('click', 'Next')]], ['/pick', [amount, action('select', 'Plan', 'Pro')]], ['/search', [action('type', 'Query', 'me'), action('click', 'Delete account')]], ['/shown', [action('type', 'Your password', 'x')]]]) assert.match((await visit(path, steps)).note, /^ASK:/, path);
+  assert.deepEqual(posts, []);
+  const focus = await visit('/focus', [action('type', 'Topic', 'hello')]); assert.match(focus.note, /control changed/); assert.equal(focus.ran, 0);
+  const swap = await visit('/swap', [action('click', 'Next')]); assert.match(swap.note, /control changed|^ASK:|no control/); assert.equal(swap.ran, 0);
+  assert.equal((await visit('/pay', [amount, action('click', 'Go')], ['Go'])).note, ''); assert.deepEqual(posts, ['/pay']);
+  assert.equal((await visit('/filter', [action('select', 'Tag', 'world'), action('click', 'Go')])).note, ''); assert.deepEqual(posts, ['/pay', '/filter']);
+});
+test('a new page takes labels only by exact name', async () => {
+  const cdp = fakeCDP(control({ label: 'Next' })), page = await createPage(cdp, { settleMs: 0, lookup: async () => [{ address: [93, 184, 216, 34].join('.'), family: 4 }] });
+  const state = await page.batch([action('open', '', 'https://example.com/next'), action('click', 'Next')]);
+  assert.equal(state.ran, 1); assert.ok(cdp.calls.some(([, p]) => p.expression?.startsWith('__lbu.only("Next")')));
 });

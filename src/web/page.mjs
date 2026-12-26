@@ -1,12 +1,14 @@
 import { checkedURL } from './fetch.mjs';
 import { sleep } from './chrome.mjs';
 
-const risky = /\b(send(?:s|ing)?|post(?:ing)?|publish(?:es|ing)?|repl(?:y|ies)|buys?|purchases?|pays?|order|checks?[\s-]?out|book|deletes?|removes?|submits?|subscribes?|unsubscribes?|signs?[\s-]?up|signs?[\s-]?in|logs?[\s-]?in|confirms?|transfers?|invites?|uploads?|authori[sz]es?)\b/i;
+const risky = /\b(send(?:s|ing)?|post(?:ing)?|publish(?:es|ing)?|repl(?:y|ies)|buys?|purchases?|pays?|order|checks?[\s-]?out|book|deletes?|removes?|submits?|subscribes?|unsubscribes?|signs?[\s-]?up|signs?[\s-]?in|logs?[\s-]?in|confirms?|transfers?|invites?|uploads?|donat(?:e|es|ing|ion)|reserve|invest|withdraw|pledge|tip|bid|authori[sz]es?)\b/i;
 export function guard(control, verb, ok = []) {
   const allowed = !!control.label && ok.includes(control.label);
   if (control.sensitive) return 'ASK: a password or card field';
-  if (verb === 'key' && !control.choice && (control.contact && !control.search || control.clickable && risky.test(control.label)) && !allowed) return 'ASK: press Enter';
-  const risk = verb === 'click' && !control.choice && !(control.search && control.submit) && (risky.test(control.label) || (control.contact && (control.submit || !control.label)));
+  const sends = (control.contact || control.filled) && !control.search;
+  if (verb === 'key' && (sends || control.clickable && risky.test(control.label)) && !allowed) return `ASK: press Enter in "${control.label || 'a field with no name'}"`;
+  const label = control.search && control.submit ? control.label.replace(/\bsubmit\b/i, '') : control.label;
+  const risk = verb === 'click' && !control.choice && (risky.test(label) || sends && (control.submit || !label));
   return risk && !allowed ? `ASK: click "${control.label || 'a control with no name'}"` : '';
 }
 const lookupFailed = e => /^(ENOTFOUND|EAI_AGAIN|ENODATA|ESERVFAIL|ETIMEOUT)$/.test(e.code || '') || /DNS lookup timed out/.test(e.message);
@@ -38,11 +40,23 @@ function installDriver() {
     if (!e) return null;
     const form = e.form || e.closest('form');
     const search = !!(e.type === 'search' || e.getAttribute('role') === 'searchbox' || form && (form.getAttribute('role') === 'search' || form.querySelector('input[type=search],[role=searchbox],[name=q],[name=query],[name=search],[name=s]')));
-    return { label: w.label(e), clickable: e.matches('a[href],button,input[type=submit],input[type=button],[role=button],[role=link]'), type: e.type || '', sensitive: e.type === 'password' || /(?:^|\s)cc-/.test(e.autocomplete || '') || /card.?number|cardholder|security.?code|cvv|cvc|credit.?card/i.test([e.name, e.id, e.placeholder, w.label(e)].join(' ')), contact: !!form?.querySelector('textarea,input[type=email],input[type=tel],input[type=password]'), search, submit: /^(submit|image)$/.test(e.type), choice: /^(checkbox|radio)$/.test(e.type) || e.tagName === 'SELECT' || /^(switch|checkbox|radio|option|tab)$/.test(e.getAttribute('role')) };
+    return { label: w.label(e), clickable: e.matches('a[href],button,input[type=submit],input[type=button],[role=button],[role=link]'), type: e.type || '', sensitive: e.type === 'password' || /(?:^|\s)(?:cc-|(?:current|new)-password|one-time-code)/.test(e.autocomplete || '') || /pass.?word|passwd|\bpwd\b|passcode|card.?number|cardholder|security.?code|cvv|cvc|credit.?card/i.test([e.name, e.id, e.placeholder, w.label(e)].join(' ')), contact: !!form?.querySelector('textarea,input[type=email],input[type=tel],input[type=password]'), filled: [...(form?.elements || [])].some(f => f.tagName === 'TEXTAREA' || f.tagName === 'INPUT' && !/^(hidden|submit|image|button|reset|checkbox|radio|range|color)$/.test(f.type)), search, submit: /^(submit|image)$/.test(e.type), choice: /^(checkbox|radio)$/.test(e.type) || e.tagName === 'SELECT' || /^(switch|checkbox|radio|option|tab)$/.test(e.getAttribute('role')) };
   };
   // A model may add words after the number it means: "114 a next:" -> "114", unless that is a control's own name.
   w.number = t => { const n = t.match(/^\d+/)[0]; return w.items[+n] && !w.items.some(e => w.label(e).toLowerCase() === t.toLowerCase()) ? n : ''; };
-  w.only = label => { w.scan(); const same = w.items.flatMap((e, i) => label && w.label(e) === label ? [i] : []); return same.length === 1 ? String(same[0]) : ''; };
+  w.only = name => {
+    const label = clean(name).toLowerCase(), all = w.scan() && w.items, same = all.flatMap((e, i) => label && w.label(e).toLowerCase() === label ? [i] : []);
+    return same.length && same.every(i => i === same[0] || all[i].href && all[i].href === all[same[0]].href) ? String(same[0]) : '';
+  };
+  w.same = (e, was) => !!e?.isConnected && JSON.stringify(w.meta(e)) === was;
+  // Checked and typed in one step, so a page cannot move the cursor to another field in between.
+  w.type = (e, was, text) => {
+    if (!w.same(e, was)) return 'the control changed; look again';
+    e.focus();
+    if (e.getRootNode().activeElement !== e || !w.same(e, was)) return 'the control changed; look again';
+    e.select ? e.select() : getSelection().selectAllChildren(e);
+    return document.execCommand(text ? 'insertText' : 'delete', false, text) || !text ? '' : 'this field does not take typed text';
+  };
   w.find = t => {
     if (/^\d+$/.test(t)) return w.items[+t];
     w.scan(); const n = clean(t).toLowerCase();
@@ -54,7 +68,8 @@ const keys = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, PageDo
 export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, lookup, settleMs = 8000 } = {}) {
   const { call } = cdp;
   cdp.setOrigin?.(ownOrigin);
-  let sent = false, blocked = 0, loading = false;
+  let sent = false, blocked = 0, loading = false, viewed, current = { label: '', say: '' }, held = '';
+  const typed = [];
   const requests = new Set();
   let mainFrame;
   const run = async expression => {
@@ -72,10 +87,15 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
         if (env.LBU_NO_INTERNET === '1' && url.origin !== ownOrigin) throw new Error('Network access is disabled.');
         await checkedURL(url.href, { ownOrigin, lookup });
       } else if (!/^(about:|data:|blob:)$/.test(url.protocol)) throw new Error('Private protocol refused.');
+      // Backstop: a form post that carries text typed here waits for approval, however the page started it.
+      if (event.resourceType === 'Document' && event.request.method && event.request.method !== 'GET' && typed.length && !(current.label && ok.includes(current.label))) {
+        const body = event.request.postData, plain = body && /urlencoded/i.test(Object.entries(event.request.headers || {}).find(([k]) => /^content-type$/i.test(k))?.[1] || '');
+        if (!plain || [...new URLSearchParams(body).values()].some(v => typed.includes(v.trim()))) { held = `ASK: ${current.say || 'send the form'}`; throw new Error('Held for approval.'); }
+      }
       await call('Fetch.continueRequest', { requestId: event.requestId });
     } catch (e) {
       const missing = lookupFailed(e);
-      if (!missing && event.resourceType === 'Document' && event.frameId === mainFrame) blocked++;
+      if (!missing && !held && event.resourceType === 'Document' && event.frameId === mainFrame) blocked++;
       await call('Fetch.failRequest', { requestId: event.requestId, errorReason: missing ? 'NameNotResolved' : 'BlockedByClient' }).catch(() => {});
     }
   };
@@ -96,6 +116,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
   const born = () => run('performance.timeOrigin').catch(() => 0);
   const state = async () => {
     await run(helpers);
+    viewed = await born();
     return run('({url: location.href, title: document.title, controls: __lbu.scan(), text: (document.body?.innerText || "").slice(0, 24000)})');
   };
   async function act({ do: verb, target = '', text = '' }) {
@@ -124,25 +145,28 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
       if (text === 'Enter') {
         const control = await run('__lbu.meta(document.activeElement)');
         const refusal = guard(control || { label: '' }, 'key', ok); if (refusal) return refusal;
-        if (control?.contact && !control.search || control?.clickable && risky.test(control.label)) sent = true;
+        current = { label: control?.label, say: `press Enter in "${control?.label || 'a field with no name'}"` };
+        if ((control?.contact || control?.filled) && !control.search || control?.clickable && risky.test(control.label)) sent = true;
       }
       for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: text, code: text, windowsVirtualKeyCode: keys[text], ...(text === 'Enter' && type === 'keyDown' ? { text: '\r' } : {}) });
       return '';
     }
     if (!['click', 'type', 'select'].includes(verb)) return 'unknown action';
     const t = JSON.stringify(String(target));
-    const control = await run(`__lbu.meta(__lbu.find(${t}))`);
+    const control = await run(`__lbu.meta(__lbu.held = __lbu.find(${t}))`), was = JSON.stringify(JSON.stringify(control));
     if (!control) return `no control "${target}"`;
     const refusal = guard(control, verb, ok); if (refusal) return refusal;
-    if (verb === 'click' && !control.choice && !control.search && (risky.test(control.label) || control.contact && control.submit)) sent = true;
-    if (verb === 'select') return run(`(e => { const n = ${JSON.stringify(text)}.trim().toLowerCase(); const o = [...(e.options || [])].find(o => o.text.trim().toLowerCase() === n || o.value.toLowerCase() === n); if (!o) return 'no such option'; e.value = o.value; for (const type of ['input', 'change']) e.dispatchEvent(new Event(type, {bubbles:true})); return ''; })(__lbu.find(${t}))`);
+    current = { label: control.label, say: `${verb} "${control.label || 'a control with no name'}"` };
+    if (verb === 'click' && !control.choice && !control.search && (risky.test(control.label) || (control.contact || control.filled) && control.submit)) sent = true;
+    if (verb === 'select') return run(`(e => { if (!__lbu.same(e, ${was})) return 'the control changed; look again'; const n = ${JSON.stringify(text)}.trim().toLowerCase(); const o = [...(e.options || [])].find(o => o.text.trim().toLowerCase() === n || o.value.toLowerCase() === n); if (!o) return 'no such option'; e.value = o.value; for (const type of ['input', 'change']) e.dispatchEvent(new Event(type, {bubbles:true})); return ''; })(__lbu.held)`);
     if (verb === 'type') {
-      await run(`(e => { e.focus(); e.select ? e.select() : getSelection().selectAllChildren(e); })(__lbu.find(${t}))`);
-      await call('Input.insertText', { text }); return '';
+      if (text.trim()) typed.push(text.trim());
+      return await run(`__lbu.type(__lbu.held, ${was}, ${JSON.stringify(text)})`) || '';
     }
-    const spot = await run(`(e => { e.removeAttribute('target'); e.scrollIntoView({block:'center',behavior:'instant'}); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; let hit = document.elementFromPoint(x,y), inner; while ((inner = hit?.shadowRoot?.elementFromPoint(x,y)) && inner !== hit) hit = inner; return hit && (e.contains(hit) || hit.contains(e)) ? [x,y] : null; })(__lbu.find(${t}))`);
+    const spot = await run(`(e => { if (!__lbu.same(e, ${was})) return 'changed'; e.removeAttribute('target'); e.scrollIntoView({block:'center',behavior:'instant'}); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; let hit = document.elementFromPoint(x,y), inner; while ((inner = hit?.shadowRoot?.elementFromPoint(x,y)) && inner !== hit) hit = inner; return hit && (e.contains(hit) || hit.contains(e)) ? [x,y] : null; })(__lbu.held)`);
+    if (spot === 'changed') return 'the control changed; look again';
     if (spot) for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: spot[0], y: spot[1], button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
-    else await run(`__lbu.find(${t}).click()`);
+    else await run('__lbu.held.click()');
     return '';
   }
   return {
@@ -157,14 +181,15 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
       return result;
     },
     async batch(actions) {
-      let ran = 0, note = ''; const start = await born();
+      let ran = 0, note = ''; viewed ??= await born(); held = '';
       actions = await Promise.all(actions.map(short));
       const names = await Promise.all(actions.map(a => /^\d+$/.test(a.target) ? run(`__lbu.label(__lbu.items[${a.target}])`).catch(() => '') : ''));
       for (const [i, action] of actions.entries()) {
-        if (ran && /^\d+$/.test(action.target) && start !== await born()) {
-          // The page reloaded mid-batch: go on only when one control still has that exact name.
+        if (/^(click|type|select)$/.test(action.do) && viewed !== await born()) {
+          // Another page than the one the model saw: go on only when one control has that exact name.
           await run(helpers);
-          const now = names[i] && await run(`__lbu.only(${JSON.stringify(names[i])})`).catch(() => '');
+          const name = /^\d+$/.test(action.target) ? names[i] : action.target;
+          const now = name && await run(`__lbu.only(${JSON.stringify(name)})`).catch(() => '');
           if (!now) { note = 'the page changed; numbers are new'; break; }
           action.target = now;
         }
@@ -174,6 +199,8 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
         // A form can take a moment to start leaving the page.
         if (settleMs && /^(click|select|key)$/.test(action.do)) await sleep(150);
         await settle();
+        await status();
+        if (held) { note = held; break; }
       }
       if ((!note || /^did not load/.test(note)) && await run('location.protocol').catch(() => '') === 'chrome-error:') {
         const { entries, currentIndex } = await call('Page.getNavigationHistory');

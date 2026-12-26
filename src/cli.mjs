@@ -81,7 +81,7 @@ async function webCommand([command, ...args]) {
       else if (!positional && arg === '--show' && command === 'click') options.show = true;
       else if (!positional && arg === '--no-memory' && command === 'click') options.memory = false;
       else if (!positional && arg.startsWith('-')) throw new Error('Use an option shown in help.');
-      else (questioning ? questions : items).push(arg);
+      else (questioning && !/^https?:\/\/\S+$/.test(arg) ? questions : items).push(arg);
     }
     if (!items.length || command === 'ask' && !questions.length) throw new Error('Supply the arguments shown in help.');
   } catch (e) { console.error(`${e.message}\n${help}`); return 2; }
