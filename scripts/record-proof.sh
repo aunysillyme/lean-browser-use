@@ -14,5 +14,5 @@ if [ "${1:-}" = take ]; then
   sleep 0.3
   exit 0
 fi
-asciinema rec --cols 72 --rows 20 --overwrite --command 'bash scripts/record-proof.sh take' proof/proof.cast
+asciinema rec --window-size 72x20 --overwrite --command 'bash scripts/record-proof.sh take' proof/proof.cast
 agg --theme 070b09,d9e8de,1b2420,ff6b6b,3df07a,e6c07b,6cb6ff,c792ea,56d4c0,d9e8de --font-size 20 --last-frame-duration 5 proof/proof.cast docs/proof.gif

@@ -6,76 +6,9 @@
       "claim": "Runtime dependencies",
       "value": 0,
       "unit": "dependencies",
-      "measured": "2026-11-28",
-      "expires": "2027-02-28",
+      "measured": "2026-12-26",
+      "expires": "2027-03-26",
       "how": "node scripts/proof.mjs"
-    },
-    {
-      "id": "tests_passing",
-      "claim": "Passing Node tests, including Python suite checks",
-      "value": 446,
-      "unit": "tests",
-      "measured": "2026-11-28",
-      "expires": "2027-02-28",
-      "how": "node --test --experimental-test-isolation=none test/budgets.test.mjs test/cleanup.test.mjs test/docs.test.mjs test/doctor.test.mjs test/gate.test.mjs test/guards.test.mjs test/install.test.mjs test/measure.test.mjs test/pack.test.mjs test/proof.test.mjs test/python.test.mjs test/redproof.test.mjs test/stop-gate.test.mjs test/web-ask.test.mjs test/web-click.test.mjs test/web-model.test.mjs test/website-build.test.mjs test/website-check.test.mjs test/website-copy.test.mjs test/website-facts.test.mjs test/website-interactions.test.mjs test/website-landing-regressions.test.mjs"
-    },
-    {
-      "id": "tests_failing",
-      "claim": "Failing Node tests at measurement time",
-      "value": 0,
-      "unit": "tests",
-      "measured": "2026-11-28",
-      "expires": "2027-02-28",
-      "how": "node --test --experimental-test-isolation=none test/budgets.test.mjs test/cleanup.test.mjs test/docs.test.mjs test/doctor.test.mjs test/gate.test.mjs test/guards.test.mjs test/install.test.mjs test/measure.test.mjs test/pack.test.mjs test/proof.test.mjs test/python.test.mjs test/redproof.test.mjs test/stop-gate.test.mjs test/web-ask.test.mjs test/web-click.test.mjs test/web-model.test.mjs test/website-build.test.mjs test/website-check.test.mjs test/website-copy.test.mjs test/website-facts.test.mjs test/website-interactions.test.mjs test/website-landing-regressions.test.mjs"
-    },
-    {
-      "id": "guard_rules",
-      "claim": "Blocking guard rules verified by the suite",
-      "value": 7,
-      "unit": "rules",
-      "measured": "2026-11-28",
-      "expires": "2027-02-28",
-      "how": "node --test --experimental-test-isolation=none test/budgets.test.mjs test/cleanup.test.mjs test/docs.test.mjs test/doctor.test.mjs test/gate.test.mjs test/guards.test.mjs test/install.test.mjs test/measure.test.mjs test/pack.test.mjs test/proof.test.mjs test/python.test.mjs test/redproof.test.mjs test/stop-gate.test.mjs test/web-ask.test.mjs test/web-click.test.mjs test/web-model.test.mjs test/website-build.test.mjs test/website-check.test.mjs test/website-copy.test.mjs test/website-facts.test.mjs test/website-interactions.test.mjs test/website-landing-regressions.test.mjs"
-    },
-    {
-      "id": "guard_ms_median",
-      "claim": "Median wall time per guard via its shim over 50 calls",
-      "value": {
-        "pick-guard": 29.465,
-        "retry-guard": 27.572,
-        "batch-nudge": 27.906
-      },
-      "unit": "ms",
-      "measured": "2026-11-28",
-      "expires": "2027-02-28",
-      "how": "node scripts/proof.mjs"
-    },
-    {
-      "id": "install_ms",
-      "claim": "Install wall time into a new temporary config directory",
-      "value": 52.366,
-      "unit": "ms",
-      "measured": "2026-11-28",
-      "expires": "2027-02-28",
-      "how": "node scripts/proof.mjs"
-    },
-    {
-      "id": "tarball_bytes",
-      "claim": "Packed tarball size reported before this proof refresh",
-      "value": 118965,
-      "unit": "bytes",
-      "measured": "2026-11-28",
-      "expires": "2027-02-28",
-      "how": "npm pack --dry-run --json"
-    },
-    {
-      "id": "tarball_files",
-      "claim": "Files in the packed tarball",
-      "value": 84,
-      "unit": "files",
-      "measured": "2026-11-28",
-      "expires": "2027-02-28",
-      "how": "npm pack --dry-run --json"
     },
     {
       "id": "paired_step_tokens_plain",
@@ -236,6 +169,118 @@
       "unit": "percent",
       "measured": "2026-10-25",
       "how": "see docs/benchmark.md"
+    },
+    {
+      "id": "web_total_usd_plain",
+      "claim": "Ask and click benchmark: plain browser median dollar cost, helper included",
+      "value": 0.110115,
+      "unit": "usd",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_total_usd_package",
+      "claim": "Ask and click benchmark: package median dollar cost, helper included",
+      "value": 0.054785,
+      "unit": "usd",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_total_usd_saving",
+      "claim": "Ask and click benchmark: median saving in dollar cost, helper included",
+      "value": 50,
+      "unit": "percent",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_claude_tokens_plain",
+      "claim": "Ask and click benchmark: plain browser median Claude tokens",
+      "value": 187994.5,
+      "unit": "tokens",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_claude_tokens_package",
+      "claim": "Ask and click benchmark: package median Claude tokens",
+      "value": 58746,
+      "unit": "tokens",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_claude_tokens_saving",
+      "claim": "Ask and click benchmark: median saving in Claude tokens",
+      "value": 69,
+      "unit": "percent",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_seconds_plain",
+      "claim": "Ask and click benchmark: plain browser median time",
+      "value": 30.6,
+      "unit": "seconds",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_seconds_package",
+      "claim": "Ask and click benchmark: package median time",
+      "value": 22.3,
+      "unit": "seconds",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_seconds_saving",
+      "claim": "Ask and click benchmark: median saving in time",
+      "value": 27,
+      "unit": "percent",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_runs_per_side",
+      "claim": "Ask and click benchmark: runs on each side",
+      "value": 6,
+      "unit": "runs",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_second_saving",
+      "claim": "Ask and click benchmark: median cost saving on the second task set, used while building",
+      "value": 23,
+      "unit": "percent",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_tuned_saving",
+      "claim": "Ask and click benchmark: median cost saving on the tuned task set, used while building",
+      "value": 28,
+      "unit": "percent",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_pairs",
+      "claim": "Ask and click benchmark: paired runs over all task sets",
+      "value": 12,
+      "unit": "pairs",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
+    },
+    {
+      "id": "web_pairs_cheaper",
+      "claim": "Ask and click benchmark: paired runs where the package cost less",
+      "value": 12,
+      "unit": "pairs",
+      "measured": "2026-12-26",
+      "how": "node scripts/show-bench.mjs"
     }
   ]
 }
