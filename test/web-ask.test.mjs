@@ -136,7 +136,7 @@ test('without Jev, only answers and quotes are screened, in one check', async t 
     options.askJSON = async o => { if (o.schema.properties.answers) return read(o); prompts.push(o.prompt); return { value: { items: [{ supported: true, steers }] } }; };
     const result = await ask(['https://example.com'], ['When?'], options);
     assert.equal(result.rows[0].ok, true); assert.equal(result.rows[0].untrusted, untrusted); assert.equal(!!result.summary.pages, untrusted);
-    assert.equal(prompts.length, 1); assert.ok(prompts[0].length < 500);
+    assert.equal(prompts.length, 1); assert.ok(prompts[0].length < 500); assert.match(prompts[0], /"url":"https:\/\/example\.com/);
   }
 });
 test('an address after a question is still a page', () => {
@@ -144,6 +144,7 @@ test('an address after a question is still a page', () => {
   assert.match(result.stdout, /b\.example/); assert.doesNotMatch(result.stdout, /"q":"https/);
 });
 test('a quote keeps the separators inside its numbers', () => {
+  for (const [text, quote, ok] of [['It is -5 C.', 'It is 5 C.', false], ['It is -5 C.', '5 C', false], ['It is \u22125 C.', 'it is -5 c', true], ['Costs 15.00', '5.00', false], ['Costs 5.25', 'costs 5', false], ['On 2026-12-26.', '26', true], ['Covid-19 rules', 'covid-19', true], ['10-5 win', '5 win', true]]) assert.equal(contains(text, quote), ok, `${text} / ${quote}`);
   assert.equal(contains('Total 5,398', 'Total 5.398'), false); assert.equal(contains('Total 5,398 (net).', 'total 5,398 net'), true); assert.equal(contains('It is £53.98!', '53.98'), true);
 });
 test('shortened link names are read whole', () => {

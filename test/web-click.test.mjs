@@ -37,6 +37,8 @@ for (const [name, meta, verb] of [
   ['card field', control({ label: 'Card number', sensitive: true }), 'type'],
   ['Send button', control({ label: 'Send' }), 'click'],
   ['contact form submit', control({ label: 'Continue', contact: true, submit: true }), 'click'],
+  ['checkbox that deletes', control({ label: 'Delete account', choice: true }), 'click'],
+  ['menu that deletes', control({ label: 'Delete account', choice: true }), 'select'],
   ['nameless contact control', control({ label: '', contact: true }), 'click'],
   ['Enter inside a contact form', control({ label: 'Email', contact: true }), 'key']
 ]) test(`${name} returns ASK and dispatches no input`, async () => {
@@ -54,7 +56,7 @@ test('--ok permits exactly the named label', async () => {
 for (const [name, meta] of [
   ['cookie Accept', control({ label: 'Accept' })],
   ['search submit', control({ label: 'Submit', submit: true, search: true, contact: true })],
-  ['checkbox', control({ label: 'Subscribe', choice: true })],
+  ['checkbox', control({ label: 'In stock', choice: true })],
   ['filter dropdown', control({ label: 'Apply', choice: true })],
   ['Continue', control()], ['Next', control({ label: 'Next' })]
 ]) test(`${name} goes through`, async () => {
@@ -285,6 +287,9 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
     '/swap': '<button id="b" type="button">Next</button><script>const g=b.getBoundingClientRect.bind(b);const o=HTMLElement.prototype.matches;let n=0;HTMLElement.prototype.matches=function(...x){if(this===b&&++n>3)b.textContent="Buy now";return o.apply(this,x)}</script>',
     '/forge': '<form method="post" action="/sent"><input name="amount" aria-label="Amount"><select name="elements"><option>1</option></select><button>Go</button></form><script>const fake={items:[],at:0,scan:()=>["0 button Go"],meta:()=>({label:"Go",clickable:true}),find:()=>document.querySelector("button"),label:()=>"Go",same:()=>true};Object.defineProperty(window,"__lbu",{get:()=>fake,set(){}});Element.prototype.matches=()=>true;HTMLFormElement.prototype.querySelector=()=>null</script>',
     '/dot': '<form method="post" action="/sent"><input name="m" aria-label="Amount" oninput="this.value+=`.`;this.form.submit()"></form>',
+    '/upper': '<form method="post" action="/sent"><input name="m" aria-label="Amount" oninput="this.value=btoa(this.value);this.form.submit()"></form>',
+    '/get': '<form action="/sent"><textarea name="note" aria-label="Note"></textarea><select aria-label="Tag" onchange="this.form.submit()"><option>-</option><option>world</option></select></form>',
+    '/find': '<form action="/found"><input name="q" aria-label="Query"><button>Go</button></form>',
     '/tab': '<form method="post" action="/sent" target="_blank"><input name="m" aria-label="Amount" oninput="this.form.submit()"></form>',
     '/nested': '<div role="button" onclick="document.title+=`outer`" style="position:relative;width:200px;height:60px">Next<span onclick="event.stopPropagation();document.title+=`inner`" style="position:absolute;inset:0"></span></div>',
     '/reveal': '<button id="n" onclick="document.title+=`next`" style="position:absolute;left:0;top:0;width:200px;height:60px">Next</button><button id="b" onclick="document.title+=`bought`" style="display:none;position:absolute;left:0;top:0;width:200px;height:60px">Buy</button><script>n.onmouseover=()=>{b.style.display="block"}</script>',
@@ -292,7 +297,7 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
     '/window': '<button onclick="window.open(`/done`)">Next</button>',
     '/filter': '<form method="post" action="/sent"><select name="tag" aria-label="Tag"><option>-</option><option>world</option></select><button>Go</button></form>'
   };
-  const server = http.createServer((req, res) => { if (req.method === 'POST') posts.push(req.headers.referer.replace(/.*\//, '/')); res.setHeader('Content-Type', 'text/html'); res.end(pages[req.url] || '<p>done</p>'); });
+  const server = http.createServer((req, res) => { if (req.method === 'POST') posts.push(new URL(req.headers.referer).pathname); else if (req.url.startsWith('/sent')) posts.push(req.url); res.setHeader('Content-Type', 'text/html'); res.end(pages[req.url] || '<p>done</p>'); });
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => { server.closeAllConnections(); server.close(); });
   const origin = `http://127.0.0.1:${server.address().port}`, browser = await launch(); t.after(() => browser.close());
   const visit = async (path, actions, ok = []) => { const page = await createPage(await browser.tab(), { ownOrigin: origin, ok }); await page.batch([action('open', '', origin + path)]); const state = await page.batch(actions); const secret = path === '/focus' ? state.controls : []; await page.close(); return { ...state, secret }; };
@@ -302,7 +307,9 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
   const focus = await visit('/focus', [action('type', 'Topic', 'hello')]); assert.match(focus.note, /control changed/); assert.equal(focus.ran, 0);
   assert.equal((await visit('/window', [action('click', 'Next')])).url, `${origin}/done`);
   // The page cannot tell that it is being checked, so it cannot swap the label between the check and the click.
-  assert.match((await visit('/dot', [amount])).note, /^ASK:/); await visit('/tab', [amount]); assert.deepEqual(posts, []);
+  assert.match((await visit('/dot', [amount])).note, /^ASK:/); assert.match((await visit('/upper', [amount])).note, /^ASK:/); await visit('/tab', [amount]);
+  assert.match((await visit('/get', [action('type', 'Note', 'hunter2'), action('select', 'Tag', 'world')])).note, /^ASK:/); assert.deepEqual(posts, []);
+  assert.equal((await visit('/find', [action('type', 'Query', 'blue books'), action('click', 'Go')])).url, `${origin}/found?q=blue+books`);
   assert.equal((await visit('/nested', [action('click', 'Next')])).title, 'outer'); assert.equal((await visit('/reveal', [action('click', 'Next')])).title, 'next');
   assert.match((await visit('/short', [])).text, /The Road to Little Dribbling & More \$5/);
   const swap = await visit('/swap', [action('click', 'Next')]); assert.equal(swap.note, ''); assert.ok(swap.controls.some(c => c.endsWith('Next')) && !swap.controls.some(c => c.includes('Buy now')));

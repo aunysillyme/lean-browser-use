@@ -2,12 +2,15 @@ import { checkedURL, fullName } from './fetch.mjs';
 import { sleep } from './chrome.mjs';
 
 const risky = /\b(send(?:s|ing)?|post(?:ing)?|publish(?:es|ing)?|repl(?:y|ies)|buys?|purchases?|pays?|order|checks?[\s-]?out|book|deletes?|removes?|submits?|subscribes?|unsubscribes?|signs?[\s-]?up|signs?[\s-]?in|logs?[\s-]?in|confirms?|transfers?|invites?|uploads?|donat(?:e|es|ing|ion)|reserve|invest|withdraw|pledge|tip|bid|authori[sz]es?)\b/i;
-export function guard(control, verb, ok = []) {
+// A box, option or tab is usually a filter; these words mean more than a filter.
+const riskyChoice = /\b(send|publish|buy|purchase|pay|delete|remove|subscribe|unsubscribe|transfer|confirm|donate|withdraw|authori[sz]e)\b/i;
+export function guard(control, verb, ok = [], option = '') {
   const allowed = !!control.label && ok.includes(control.label);
   if (control.sensitive) return 'ASK: a password or card field';
   const sends = (control.contact || control.filled) && !control.search;
   if (verb === 'key' && (sends || control.clickable && risky.test(control.label)) && !allowed) return `ASK: press Enter in "${control.label || 'a field with no name'}"`;
   const label = control.search && control.submit ? control.label.replace(/\bsubmit\b/i, '') : control.label;
+  if ((verb === 'select' || verb === 'click' && control.choice) && riskyChoice.test(`${control.label} ${option}`) && !allowed) return `ASK: ${verb} "${control.label || 'a control with no name'}"`;
   const risk = verb === 'click' && !control.choice && (risky.test(label) || sends && (control.submit || !label));
   return risk && !allowed ? `ASK: click "${control.label || 'a control with no name'}"` : '';
 }
@@ -116,10 +119,11 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
         if (env.LBU_NO_INTERNET === '1' && url.origin !== ownOrigin) throw new Error('Network access is disabled.');
         await checkedURL(url.href, { ownOrigin, lookup });
       } else if (!/^(about:|data:|blob:)$/.test(url.protocol)) throw new Error('Private protocol refused.');
-      // Backstop: a form post that carries text typed here waits for approval, however the page started it.
-      if (event.resourceType === 'Document' && event.request.method && event.request.method !== 'GET' && typed.length && !(current.label && ok.includes(current.label))) {
-        const body = event.request.postData, plain = body && /urlencoded/i.test(Object.entries(event.request.headers || {}).find(([k]) => /^content-type$/i.test(k))?.[1] || '');
-        if (!plain || [...new URLSearchParams(body).values()].some(v => typed.some(t => v.trim() === t || t.length > 1 && v.includes(t)))) { held = `ASK: ${current.say || 'send the form'}`; throw new Error('Held for approval.'); }
+      // Backstop, however the page started it: after typing, a form post waits for approval, and so does an address that carries the text. Searches may use the address.
+      if (event.resourceType === 'Document' && event.request.method && typed.length && !(current.label && ok.includes(current.label))) {
+        const carried = [...url.searchParams].flat().map(v => v.trim().toLowerCase());
+        const carries = t => !t.search && carried.some(v => v === t.text || t.text.length > 3 && v.includes(t.text));
+        if (event.request.method !== 'GET' || typed.some(carries)) { held = `ASK: ${current.say || 'send the form'}`; throw new Error('Held for approval.'); }
       }
       await call('Fetch.continueRequest', { requestId: event.requestId });
     } catch (e) {
@@ -154,6 +158,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
     if (verb === 'open') {
       const url = address(text || target);
       if (!url) return `not an address: "${text || target}"`;
+      current = { label: '', say: `open ${url.hostname}` };
       try { if (env.LBU_NO_INTERNET === '1' && url.origin !== ownOrigin) throw new Error('Network access is disabled.'); await checkedURL(url.href, { ownOrigin, lookup }); }
       catch (e) { if (lookupFailed(e)) return `did not load: ${url.hostname} (${e.code || e.message})`; blocked++; return `refused: ${e.message}`; }
       const result = await call('Page.navigate', { url: url.href }); return result.errorText ? `did not load: ${url.hostname} (${result.errorText})` : '';
@@ -186,12 +191,12 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
     const t = JSON.stringify(String(target));
     const control = await run(`__lbu.meta(__lbu.held = __lbu.find(${t}))`), was = JSON.stringify(JSON.stringify(control));
     if (!control) return `no control "${target}"`;
-    const refusal = guard(control, verb, ok); if (refusal) return refusal;
+    const refusal = guard(control, verb, ok, verb === 'select' ? text : ''); if (refusal) return refusal;
     current = { label: control.label, say: `${verb} "${control.label || 'a control with no name'}"` };
     if (verb === 'click' && !control.choice && !control.search && (risky.test(control.label) || (control.contact || control.filled) && control.submit)) sent = true;
     if (verb === 'select') return run(`(e => { if (!__lbu.same(e, ${was})) return 'the control changed; look again'; const n = ${JSON.stringify(text)}.trim().toLowerCase(); const o = [...(e.options || [])].find(o => o.text.trim().toLowerCase() === n || o.value.toLowerCase() === n); if (!o) return 'no such option'; e.value = o.value; for (const type of ['input', 'change']) e.dispatchEvent(new Event(type, {bubbles:true})); return ''; })(__lbu.held)`);
     if (verb === 'type') {
-      if (text.trim()) typed.push(text.trim());
+      if (text.trim()) typed.push({ text: text.trim().toLowerCase(), search: control.search || /\b(search|find|filter|query|keywords?)\b/i.test(control.label) });
       return await run(`__lbu.type(__lbu.held, ${was}, ${JSON.stringify(text)})`) || '';
     }
     // The page can react to the pointer arriving, so the control is checked again before the press.

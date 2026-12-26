@@ -47,7 +47,7 @@ export async function launch({ show = false, env = process.env, executable = fin
     if (child && !exited) {
       const kill = signal => { try { if (process.platform !== 'win32') process.kill(-child.pid, signal); else child.kill(signal); } catch {} };
       if (process.platform === 'win32') {
-        const tree = spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+        const tree = spawn(`${process.env.SystemRoot || 'C:\\Windows'}\\System32\\taskkill.exe`, ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
         tree.on('error', () => child.kill());
         await Promise.race([once(tree, 'exit').catch(() => {}), sleep(1500)]);
       } else kill('SIGTERM');
