@@ -18,6 +18,8 @@ The container binds to `127.0.0.1:8888`. `SEARXNG_URL` selects another instance.
 
 ## Check the command
 
+Run the offline tests from the root of a repository checkout.
+
 ```sh
 python3 -m unittest discover -s searxng -p 'test_*.py'
 ```

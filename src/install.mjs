@@ -53,6 +53,9 @@ function sourceFiles(options) {
     for (const child of children) {
       if (child.split(path.sep).some(p => ['__pycache__', 'state'].includes(p)) || child.endsWith('.pyc')) continue;
       const relative = child === full ? destination : `${destination}/${path.relative(full, child).split(path.sep).join('/')}`;
+      const name = path.basename(child);
+      if (['reader', 'searxng'].includes(source) && (name === '.npmignore' || /^test_.*\.py$/.test(name))) continue;
+      if (source === 'reader' && (/^reader_test_.*\.py$/.test(name) || /\/(testdata|\.venv)\//.test(relative))) continue;
       files.push({ source: child, path: relative, sha256: sha256(fs.readFileSync(child)) });
     }
   }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cli, temp, root } from './helpers.mjs';
+import { sha256 } from '../src/util.mjs';
 const ready = () => fs.existsSync(path.join(root, 'agents/aun-browser-runner.md')) && fs.existsSync(path.join(root, 'briefs/browser-read.md'));
 const json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 export function installed(t, args = []) {
@@ -181,4 +182,31 @@ test('uninstall removes empty package-created settings.json and config root', t 
   assert.equal(result.status, 0);
   assert.equal(result.stdout, dry.stdout);
   assert.ok(!fs.existsSync(cfg));
+});
+
+test('checkout install omits companion tests and a 0.1.x upgrade keeps old files owned through uninstall', t => {
+  const cfg = installed(t, ['--with-reader']); if (!cfg) return;
+  const manifestFile = path.join(cfg, 'lean-browser-use/manifest.json');
+  const manifest = json(manifestFile);
+  const legacy = ['reader/test_reader.py', 'reader/reader_test_support.py', 'reader/testdata/npm-react.html', 'searxng/test_searx.py'];
+  manifest.version = '0.1.4';
+  for (const file of legacy) {
+    const relative = `lean-browser-use/${file}`;
+    const target = path.join(cfg, relative);
+    assert.ok(!fs.existsSync(target), relative);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    const bytes = fs.readFileSync(path.join(root, file));
+    fs.writeFileSync(target, bytes);
+    manifest.files.push({ path: relative, sha256: sha256(bytes) });
+  }
+  manifest.directories.push('lean-browser-use/reader/testdata');
+  fs.writeFileSync(manifestFile, JSON.stringify(manifest));
+  const upgrade = cli(['install', '--claude-dir', cfg, '--yes', '--with-reader']);
+  assert.equal(upgrade.status, 0, upgrade.stderr);
+  const doctor = cli(['doctor', '--claude-dir', cfg, '--json']);
+  assert.equal(doctor.status, 0, doctor.stdout);
+  const uninstall = cli(['uninstall', '--claude-dir', cfg]);
+  assert.equal(uninstall.status, 0, uninstall.stderr);
+  for (const file of legacy) assert.ok(!fs.existsSync(path.join(cfg, 'lean-browser-use', file)), file);
+  assert.ok(!fs.existsSync(path.join(cfg, 'lean-browser-use')));
 });
