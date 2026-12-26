@@ -15,10 +15,10 @@
       { "ask": "On https://the-internet.herokuapp.com/dynamic_loading/2 press Start, wait for it to finish, and give the text that appears.", "expect": ["Hello World"] }
     ],
     "fresh": [
-      { "ask": "From https://peps.python.org/pep-0008/ , https://peps.python.org/pep-0020/ and https://peps.python.org/pep-0257/ give the date each PEP was created.", "expect": ["Jul", "2001", "Aug", "2004", "May"] },
+      { "ask": "From https://peps.python.org/pep-0008/ , https://peps.python.org/pep-0020/ and https://peps.python.org/pep-0257/ give the date each PEP was created, exactly as its page states it.", "expect": ["Jul", "2001", "Aug", "2004", "May"] },
       { "ask": "On https://www.scrapethissite.com/pages/ajax-javascript/ choose 2015 and give the title of the film with the most awards and how many it won.", "expect": ["Mad Max: Fury Road", "6"] },
       { "ask": "On https://webscraper.io/test-sites/e-commerce/allinone open Computers, then Tablets, and give the name and price of the cheapest tablet.", "expect": ["Lenovo IdeaTab", "69.99"] },
-      { "ask": "On https://www.iana.org/domains/root/db open the entry for .museum and give its registration date.", "expect": ["2001"] }
+      { "ask": "On https://www.iana.org/domains/root/db open the entry for .museum and give its WHOIS server.", "expect": ["whois.nic.museum"] }
     ]
   }
 }
