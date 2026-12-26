@@ -283,6 +283,8 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
     '/focus': '<input aria-label="Topic" onfocus="this.remove(); secret.focus()"><input id="secret" type="password" aria-label="Other">',
     '/shown': '<input type="text" name="password" aria-label="Your password">',
     '/swap': '<button id="b" type="button">Next</button><script>const g=b.getBoundingClientRect.bind(b);const o=HTMLElement.prototype.matches;let n=0;HTMLElement.prototype.matches=function(...x){if(this===b&&++n>3)b.textContent="Buy now";return o.apply(this,x)}</script>',
+    '/forge': '<form method="post" action="/sent"><input name="amount" aria-label="Amount"><select name="elements"><option>1</option></select><button>Go</button></form><script>const fake={items:[],at:0,scan:()=>["0 button Go"],meta:()=>({label:"Go",clickable:true}),find:()=>document.querySelector("button"),label:()=>"Go",same:()=>true};Object.defineProperty(window,"__lbu",{get:()=>fake,set(){}});Element.prototype.matches=()=>true;HTMLFormElement.prototype.querySelector=()=>null</script>',
+    '/window': '<button onclick="window.open(`/done`)">Next</button>',
     '/filter': '<form method="post" action="/sent"><select name="tag" aria-label="Tag"><option>-</option><option>world</option></select><button>Go</button></form>'
   };
   const server = http.createServer((req, res) => { if (req.method === 'POST') posts.push(req.headers.referer.replace(/.*\//, '/')); res.setHeader('Content-Type', 'text/html'); res.end(pages[req.url] || '<p>done</p>'); });
@@ -290,10 +292,12 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
   const origin = `http://127.0.0.1:${server.address().port}`, browser = await launch(); t.after(() => browser.close());
   const visit = async (path, actions, ok = []) => { const page = await createPage(await browser.tab(), { ownOrigin: origin, ok }); await page.batch([action('open', '', origin + path)]); const state = await page.batch(actions); const secret = path === '/focus' ? state.controls : []; await page.close(); return { ...state, secret }; };
   const amount = action('type', 'Amount', '50');
-  for (const [path, steps] of [['/pay', [amount, action('click', 'Go')]], ['/enter', [amount, action('key', '', 'Enter')]], ['/script', [amount, action('click', 'Next')]], ['/pick', [amount, action('select', 'Plan', 'Pro')]], ['/search', [action('type', 'Query', 'me'), action('click', 'Delete account')]], ['/shown', [action('type', 'Your password', 'x')]]]) assert.match((await visit(path, steps)).note, /^ASK:/, path);
+  for (const [path, steps] of [['/pay', [amount, action('click', 'Go')]], ['/forge', [amount, action('click', 'Go')]], ['/forge', [action('click', 'Go')]], ['/enter', [amount, action('key', '', 'Enter')]], ['/script', [amount, action('click', 'Next')]], ['/pick', [amount, action('select', 'Plan', 'Pro')]], ['/search', [action('type', 'Query', 'me'), action('click', 'Delete account')]], ['/shown', [action('type', 'Your password', 'x')]]]) assert.match((await visit(path, steps)).note, /^ASK:/, path);
   assert.deepEqual(posts, []);
   const focus = await visit('/focus', [action('type', 'Topic', 'hello')]); assert.match(focus.note, /control changed/); assert.equal(focus.ran, 0);
-  const swap = await visit('/swap', [action('click', 'Next')]); assert.match(swap.note, /control changed|^ASK:|no control/); assert.equal(swap.ran, 0);
+  assert.equal((await visit('/window', [action('click', 'Next')])).url, `${origin}/done`);
+  // The page cannot tell that it is being checked, so it cannot swap the label between the check and the click.
+  const swap = await visit('/swap', [action('click', 'Next')]); assert.equal(swap.note, ''); assert.ok(swap.controls.some(c => c.endsWith('Next')) && !swap.controls.some(c => c.includes('Buy now')));
   assert.equal((await visit('/pay', [amount, action('click', 'Go')], ['Go'])).note, ''); assert.deepEqual(posts, ['/pay']);
   assert.equal((await visit('/filter', [action('select', 'Tag', 'world'), action('click', 'Go')])).note, ''); assert.deepEqual(posts, ['/pay', '/filter']);
 });

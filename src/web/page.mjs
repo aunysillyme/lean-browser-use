@@ -19,7 +19,6 @@ function address(text) {
 function installDriver() {
   if (window.__lbu) return;
   const w = window.__lbu = { items: [], at: performance.now() };
-  window.open = url => { if (url) location.href = url; return null; };
   new MutationObserver(() => { w.at = performance.now(); }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
   w.label = e => clean(e.getAttribute('aria-label') || e.labels?.[0]?.innerText || (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) ? '' : e.innerText) || e.placeholder || e.title || e.alt || e.querySelector?.('img')?.alt || (/^(submit|button)$/.test(e.type) ? e.value : '') || e.name || e.id).slice(0, 90);
@@ -38,9 +37,11 @@ function installDriver() {
   };
   w.meta = e => {
     if (!e) return null;
-    const form = e.form || e.closest('form');
-    const search = !!(e.type === 'search' || e.getAttribute('role') === 'searchbox' || form && (form.getAttribute('role') === 'search' || form.querySelector('input[type=search],[role=searchbox],[name=q],[name=query],[name=search],[name=s]')));
-    return { label: w.label(e), clickable: e.matches('a[href],button,input[type=submit],input[type=button],[role=button],[role=link]'), type: e.type || '', sensitive: e.type === 'password' || /(?:^|\s)(?:cc-|(?:current|new)-password|one-time-code)/.test(e.autocomplete || '') || /pass.?word|passwd|\bpwd\b|passcode|card.?number|cardholder|security.?code|cvv|cvc|credit.?card/i.test([e.name, e.id, e.placeholder, w.label(e)].join(' ')), contact: !!form?.querySelector('textarea,input[type=email],input[type=tel],input[type=password]'), filled: [...(form?.elements || [])].some(f => f.tagName === 'TEXTAREA' || f.tagName === 'INPUT' && !/^(hidden|submit|image|button|reset|checkbox|radio|range|color)$/.test(f.type)), search, submit: /^(submit|image)$/.test(e.type), choice: /^(checkbox|radio)$/.test(e.type) || e.tagName === 'SELECT' || /^(switch|checkbox|radio|option|tab)$/.test(e.getAttribute('role')) };
+    // A form field named "elements" or "querySelector" hides the form's own; ask the prototypes.
+    const form = e.form || e.closest('form'), find = s => Element.prototype.querySelector.call(form, s);
+    const fields = form ? [...Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, 'elements').get.call(form)] : [];
+    const search = !!(e.type === 'search' || e.getAttribute('role') === 'searchbox' || form && (Element.prototype.getAttribute.call(form, 'role') === 'search' || find('input[type=search],[role=searchbox],[name=q],[name=query],[name=search],[name=s]')));
+    return { label: w.label(e), clickable: e.matches('a[href],button,input[type=submit],input[type=button],[role=button],[role=link]'), type: e.type || '', sensitive: e.type === 'password' || /(?:^|\s)(?:cc-|(?:current|new)-password|one-time-code)/.test(e.autocomplete || '') || /pass.?word|passwd|\bpwd\b|passcode|card.?number|cardholder|security.?code|cvv|cvc|credit.?card/i.test([e.name, e.id, e.placeholder, w.label(e)].join(' ')), contact: !!form && !!find('textarea,input[type=email],input[type=tel],input[type=password]'), filled: fields.some(f => f.tagName === 'TEXTAREA' || f.tagName === 'INPUT' && !/^(hidden|submit|image|button|reset|checkbox|radio|range|color)$/.test(f.type)), search, submit: /^(submit|image)$/.test(e.type), choice: /^(checkbox|radio)$/.test(e.type) || e.tagName === 'SELECT' || /^(switch|checkbox|radio|option|tab)$/.test(e.getAttribute('role')) };
   };
   // A model may add words after the number it means: "114 a next:" -> "114", unless that is a control's own name.
   w.number = t => { const n = t.match(/^\d+/)[0]; return w.items[+n] && !w.items.some(e => w.label(e).toLowerCase() === t.toLowerCase()) ? n : ''; };
@@ -64,6 +65,8 @@ function installDriver() {
   };
 }
 export const helpers = `(${installDriver.toString()})()`;
+// The one change made in the page's own scripts: new windows open in this tab.
+const oneTab = 'window.open = url => { if (url) location.href = url; return null; };';
 const keys = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, PageDown: 34 };
 export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, lookup, settleMs = 8000 } = {}) {
   const { call } = cdp;
@@ -72,12 +75,26 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
   const typed = [];
   const requests = new Set();
   let mainFrame;
+  // The checks live in their own script world, which the page's scripts cannot see or change.
+  let world;
+  const enter = async () => {
+    const { executionContextId: contextId } = await call('Page.createIsolatedWorld', { frameId: mainFrame, worldName: 'lbu' });
+    await call('Runtime.evaluate', { expression: helpers, contextId });
+    return contextId;
+  };
+  const evaluate = async expression => call('Runtime.evaluate', { expression, contextId: await (world ??= enter()), returnByValue: true, awaitPromise: true });
   const run = async expression => {
-    const result = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    const result = await evaluate(expression).catch(e => {
+      world = undefined;
+      // The page moved on before this ran: ask the new one.
+      if (/Cannot find (?:default )?(?:execution )?context/i.test(e.message)) return evaluate(expression);
+      throw e;
+    });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || 'Page script failed.');
     return result.result?.value;
   };
   cdp.on('Page.frameStartedLoading', () => { loading = true; });
+  cdp.on('Page.frameNavigated', event => { if (!event?.frame?.parentId) world = undefined; });
   cdp.on('Page.frameStoppedLoading', () => { loading = false; });
   cdp.on('Page.javascriptDialogOpening', () => call('Page.handleJavaScriptDialog', { accept: false }));
   const intercept = async event => {
@@ -105,7 +122,9 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
   mainFrame = (await call('Page.getFrameTree')).frameTree?.frame.id;
   await call('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
   await call('Browser.setDownloadBehavior', { behavior: 'deny', ...(cdp.contextId ? { browserContextId: cdp.contextId } : {}) });
-  await call('Page.addScriptToEvaluateOnNewDocument', { source: helpers });
+  await call('Page.addScriptToEvaluateOnNewDocument', { source: helpers, worldName: 'lbu' });
+  await call('Page.addScriptToEvaluateOnNewDocument', { source: oneTab });
+  await call('Runtime.evaluate', { expression: oneTab });
   await run(helpers);
   const settle = async () => {
     for (const end = Date.now() + settleMs; Date.now() < end; await sleep(80)) {
