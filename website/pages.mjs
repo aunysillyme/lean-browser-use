@@ -22,7 +22,7 @@ export const pages = [
     'docs/reader.md',
     'docs/search.md',
   ], ['skill', 'brief']),
-  page('commands', '/docs/commands/', ['docs/install.md', 'docs/measure.md', 'docs/reader.md', 'docs/search.md', 'README.md'], ['reader', 'search', 'measure', 'doctor', 'installer']),
+  page('commands', '/docs/commands/', ['docs/install.md', 'docs/ask-and-click.md', 'docs/measure.md', 'docs/reader.md', 'docs/search.md', 'README.md'], ['reader', 'search', 'measure', 'doctor', 'installer']),
   page('proof', '/docs/proof/', ['proof/results.json', 'docs/benchmark.md']),
   page('changelog', '/docs/changelog/', ['CHANGELOG.md']),
   page('install', '/docs/install/', ['docs/install.md']),

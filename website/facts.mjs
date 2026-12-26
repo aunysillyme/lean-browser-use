@@ -128,7 +128,7 @@ export function buildJsonLd(facts, { live = false } = {}) {
   return {
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', '@id': `${site}#software`,
     name: facts.name, description: facts.description, applicationCategory: 'DeveloperApplication',
-    softwareRequirements: 'Node.js >=20 and Claude Code', softwareVersion: facts.version,
+    softwareRequirements: 'Node.js >=22 and Claude Code', softwareVersion: facts.version,
     license: 'https://spdx.org/licenses/MIT.html', isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, url: site,
     author: buildPersonJsonLd({ live }),

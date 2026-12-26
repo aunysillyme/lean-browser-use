@@ -31,6 +31,8 @@ Undo it with `npx lean-browser-use --uninstall`. Preview the install with `npx l
 
 | Part | What you get |
 | --- | --- |
+| Ask | Answers from public pages, with quotes checked against the page text. |
+| Click | Public page tasks in a separate empty browser that stops before it sends, buys or signs in. |
 | Method skill | A route table for public pages, repeated reads, forms, and logged-in work. |
 | Subagent runner | Browser execution in a fresh context, with named fields and an evidence handoff. |
 | Packet briefs | Paste-ready scope, code, permissions, stop conditions, and cleanup checks. |
@@ -57,6 +59,18 @@ The installer manages the package files and hooks in your Claude config, works o
 
 Savings vary with model, task and session size; measure your own transcripts.
 Read [the benchmark and how to reproduce it](docs/benchmark.md), then measure your own transcripts.
+
+## Ask and click
+
+```sh
+npx lean-browser-use ask https://example.com -q "What is this domain for?"
+npx lean-browser-use click "On https://books.toscrape.com give the price of the cheapest Travel book."
+```
+
+A small helper model does the page work and Claude gets a short, checked answer.
+Set `OPENAI_API_KEY` or `GEMINI_API_KEY` first. That company receives the page text and bills you for the calls.
+With no key, the skill uses the runner agent. Logged-in pages always do.
+Read [ask and click](docs/ask-and-click.md) for approvals, privacy and saved files.
 
 ## After you install
 
@@ -148,6 +162,7 @@ Use `--claude-dir` to target the same directory as the install; follow printed m
 ## Read next
 
 - [Install and manage](docs/install.md): every flag, target path, health check, and removal behavior.
+- [Ask and click](docs/ask-and-click.md): keys, privacy, approvals and results.
 - [How the method works](docs/how-it-works.md): prepare, route, batch, verify, and clean up.
 - [Guards](docs/guards.md): selection, retry bounds, batching, and fail-open checks.
 - [Cleanup](docs/cleanup.md): leases, the cleanup command, hooks, and what is never touched.

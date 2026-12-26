@@ -13,7 +13,7 @@ node bin/lean-browser-use.mjs install --claude-dir ./scratch-config --dry
 node bin/lean-browser-use.mjs measure --dir test/fixtures/transcripts
 ```
 
-Use Node 20+ ESM and Node built-ins. Python companions use the standard library except the optional user-installed Crawl4AI integration. Dependencies are intentionally empty. Tests use `node:test`; Python offline suites run through the Node suite when Python is available.
+Use Node 22+ ESM and Node built-ins. Python companions use the standard library except the optional user-installed Crawl4AI integration. Dependencies are intentionally empty. Tests use `node:test`; Python offline suites run through the Node suite when Python is available.
 
 ## Work boundaries
 

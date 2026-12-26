@@ -298,11 +298,11 @@ test('RED unverified release stays pending and a verified local release shows it
   const initial = read(built(dir), 'index.html');
   assert.throws(() => pending(initial.replace('not released yet', 'released')));
   pending(initial);
-  write(dir, 'website/release.json', JSON.stringify({ version: '0.1.5', verified: false }));
+  write(dir, 'website/release.json', JSON.stringify({ version: '0.2.0', verified: false }));
   pending(read(built(dir, { out: 'unverified' }), 'index.html'));
-  write(dir, 'website/release.json', JSON.stringify({ version: '0.1.5', verified: true }));
+  write(dir, 'website/release.json', JSON.stringify({ version: '0.2.0', verified: true }));
   const verified = text(read(built(dir, { out: 'verified' }), 'index.html'));
-  assert.ok(verified.includes('0.1.5'));
+  assert.ok(verified.includes('0.2.0'));
   assert.ok(!verified.includes('not released yet'));
 });
 

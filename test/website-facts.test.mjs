@@ -133,7 +133,7 @@ test('RED SoftwareApplication excludes ratings and reviews and gates both sameAs
   assert.deepEqual(buildJsonLd(facts), {
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', '@id': facts.url + '#software',
     name: facts.name, description: facts.description, applicationCategory: 'DeveloperApplication',
-    softwareRequirements: 'Node.js >=20 and Claude Code', softwareVersion: facts.version,
+    softwareRequirements: 'Node.js >=22 and Claude Code', softwareVersion: facts.version,
     license: 'https://spdx.org/licenses/MIT.html', isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, url: facts.url,
     author: buildPersonJsonLd({ live: false }),
@@ -231,7 +231,7 @@ test('mock sections, README introduction, requirements, links and credits are pr
     'id="reference"', 'id="requirements"', 'id="questions"', 'id="proof"', 'id="releases"', '<footer'].map(marker => html.indexOf(marker));
   assert.ok(positions.every((value, index) => value >= 0 && (!index || value > positions[index - 1])));
   for (const line of facts.lines) assert.ok(text(documents).includes(line), line);
-  for (const required of ['Node 20 or newer', 'Claude Code', facts.repository, facts.npm,
+  for (const required of ['Node 22 or newer', 'Claude Code', facts.repository, facts.npm,
     'https://github.com/aunysillyme/lean-computer-use']) assert.ok(html.includes(required), required);
   for (const required of ['npx lean-browser-use uninstall', 'https://github.com/trycua/cua']) assert.ok(documents.includes(required), required);
   assert.match(html, /trailer/i);

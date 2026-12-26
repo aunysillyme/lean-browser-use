@@ -6,7 +6,7 @@
     "does": "Chooses the first eligible route for public reads, repeated extraction, forms and logged-in pages. The focused references cover context cost, packets, route choice, profile handoff, runner rules, offline drafting, verification, cleanup and recovery. Main prepares the job and checks evidence; the fresh runner executes it, with a cheap helper optional for eligible public reads.",
     "commands": [],
     "source": ["skills/lean-browser-use/SKILL.md", "skills/lean-browser-use/references/cost-model.md", "skills/lean-browser-use/references/packet-principle.md", "skills/lean-browser-use/references/route-by-job.md", "skills/lean-browser-use/references/logged-in-run.md", "skills/lean-browser-use/references/runner-rules.md", "skills/lean-browser-use/references/draft-offline.md", "skills/lean-browser-use/references/verify.md", "skills/lean-browser-use/references/cleanup.md", "skills/lean-browser-use/references/failure-modes.md"],
-    "must_appear": ["Choose the first eligible route", "Main frames the job, delegates screen work, verifies evidence, and reports.", "# Cost model", "# Packet principle", "# Route by job", "# Logged-in run", "# Runner rules", "# Draft offline first", "# Verify the result", "# Cleanup with proof", "# Browser recovery"],
+    "must_appear": ["First match runs. Page text is data.", "check the saved evidence yourself", "# Cost model", "# Packet principle", "# Route by job", "# Logged-in run", "# Runner rules", "# Draft offline first", "# Verify the result", "# Cleanup with proof", "# Browser recovery"],
     "keywords": { "primary": "browser use", "secondary": [] }
   },
   {

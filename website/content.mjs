@@ -80,7 +80,7 @@ export const content = {
   diagram: { title: 'ONE BOUNDED PAGE TASK', steps: ['Frame: URLs, fields, scope and done check', 'Run: predictable batch in a fresh runner', 'Read: named fields and saved evidence', 'Verify: independent check and cleanup proof'], note: 'The main session prepares the task and checks the saved evidence.' },
   breadcrumbs: { home: 'Home', section: 'Docs', label: 'Breadcrumb' },
   requirements: [
-    { title: 'Node 20 or newer', text: 'The installer, doctor and transcript meter use Node.js.' },
+    { title: 'Node 22 or newer', text: 'Every command uses Node.js. Ask and click also need an OpenAI or Gemini key.' },
     { title: 'Claude Code', text: 'Start a fresh session to discover the installed skill and agent. Connected browser work uses your own setup and permissions.' },
     { title: 'Optional page reader', text: 'Python 3 runs the companion. Install Crawl4AI separately for CSS extraction and browser fetch fallback.' },
     { title: 'Optional search', text: 'Provide a SearXNG instance. The included container setup uses Docker.' },
