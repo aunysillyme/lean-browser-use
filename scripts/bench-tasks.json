@@ -1,0 +1,10 @@
+{
+  "checked": "2026-12-26",
+  "playwright_mcp": "0.0.88",
+  "tasks": [
+    { "ask": "On https://books.toscrape.com open the Mystery category, go to page 2, and give the title and price of the last book listed there.", "expect": ["1st to Die", "53.98"] },
+    { "ask": "On https://quotes.toscrape.com/search.aspx choose author Albert Einstein, then tag \"world\", press Search, and give the quote.", "expect": ["process of our thinking", "without changing our thinking"] },
+    { "ask": "From https://en.wikipedia.org/wiki/Brooklyn_Bridge , https://en.wikipedia.org/wiki/Manhattan_Bridge and https://en.wikipedia.org/wiki/Williamsburg_Bridge give the year each bridge opened.", "expect": ["1883", "1909", "1903"] },
+    { "ask": "On https://www.gutenberg.org search for \"Frankenstein Shelley\", open the most downloaded result, and give its EBook number.", "expect": ["84"] }
+  ]
+}
