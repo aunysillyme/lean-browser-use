@@ -27,7 +27,7 @@ A failed extraction gets one self-heal. `--no-heal` reports the extraction failu
 
 Bundled specs are in `specs/`. `READER_SPECS_DIR` selects a different spec directory. Successful reads and healed overrides live under `~/.cache/lean-browser-use/reader`, or `READER_STATE_DIR`. Runs preserve the bundled spec files. `READER_CRAWL4AI_PYTHON` selects the Python executable with Crawl4AI installed.
 
-To add a spec, compile a known public URL with the fields you need and an observed example. Verify the JSON result against the page. Keep a public fixture and an offline regression check beside the spec. The bundled pricing fixture is a captured test page, not current pricing guidance.
+To add a spec, compile a known public URL with the fields you need and an observed example. Verify the JSON result against the page. Keep a public fixture and an offline regression check beside the spec. The checkout's pricing fixture is a captured test page, not current pricing guidance.
 
 ## Exit codes
 
@@ -40,6 +40,8 @@ To add a spec, compile a known public URL with the fields you need and an observ
 | 12 | Extraction failed after the allowed heal |
 
 ## Offline checks
+
+Run the offline tests from the root of a repository checkout.
 
 ```sh
 python3 -m unittest discover -s reader -p 'test_*.py'
