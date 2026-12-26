@@ -54,7 +54,7 @@ test('facts load package, visible proof, five FAQs, and setup rows from their so
   assert.equal(facts.version, pkg.version);
   assert.equal(facts.repository, pkg.repository.replace(/^git\+/, '').replace(/\.git$/, ''));
   assert.equal(facts.faq.length, 5);
-  assert.equal(facts.setup.length, 10);
+  assert.equal(facts.setup.length, 12);
   const readme = read('README.md');
   assert.equal(facts.faq.map(row => `### ${row.question}\n\n${row.answerMarkdown}`).join('\n\n'),
     readme.split('## Common questions\n')[1].split('\n## ')[0].trim());
@@ -213,7 +213,7 @@ test('RED primary keyword must appear in each tool heading', () => {
 
 test('tool blocks cover every setup row, all references and installer removal with exact copy', () => {
   assert.equal(facts.tools.length, facts.setup.length + 1);
-  assert.deepEqual(facts.tools.map(tool => tool.id), ['skill', 'runner', 'brief', 'pick', 'retry', 'batch', 'reader', 'search', 'measure', 'doctor', 'installer']);
+  assert.deepEqual(facts.tools.map(tool => tool.id), ['skill', 'runner', 'brief', 'ask', 'click', 'pick', 'retry', 'batch', 'reader', 'search', 'measure', 'doctor', 'installer']);
   assert.equal(facts.tools[0].source.filter(file => file.includes('/references/')).length, 9);
   for (const tool of facts.tools) {
     const block = toolBlock(tool);

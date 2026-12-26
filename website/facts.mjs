@@ -150,7 +150,7 @@ export function validateTools(root, tools) {
   const ids = new Set();
   const vocabulary = [...json(root, 'package.json').keywords, 'browser use', 'Claude Code', 'subagent', 'tokens', 'claude-in-chrome', 'hooks', 'transcript', 'web scraping'];
   const questions = section(read(root, 'README.md'), 'Common questions').split('\n').filter(line => line.startsWith('### ')).map(line => line.slice(4).toLowerCase());
-  requireFact(Array.isArray(tools) && tools.length === 11, 'Expected eleven tool entries');
+  requireFact(Array.isArray(tools) && tools.length === 13, 'Expected thirteen tool entries');
   for (const tool of tools) {
     requireFact(tool.id && !ids.has(tool.id), `Tool id missing or duplicated: ${tool.id}`);
     ids.add(tool.id);

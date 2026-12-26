@@ -30,6 +30,26 @@
     "keywords": { "primary": "subagent", "secondary": [] }
   },
   {
+    "id": "ask",
+    "name": "Ask",
+    "kind": "command",
+    "does": "Reads public pages with a small helper model and returns short answers. Every quote is matched to the page text, and a separate check says whether it proves the answer. Uses your own OpenAI or Gemini key, which sends the page text to that company.",
+    "commands": ["npx lean-browser-use ask https://example.com -q \"What is this domain for?\""],
+    "source": ["src/cli.mjs", "src/web/ask.mjs", "docs/ask-and-click.md"],
+    "must_appear": ["ask URL... -q QUESTION", "## What leaves your computer", "contains(pages[q.page].text, q.text)"],
+    "keywords": { "primary": "web scraping", "secondary": [] }
+  },
+  {
+    "id": "click",
+    "name": "Click",
+    "kind": "command",
+    "does": "Does public page tasks in a separate empty browser and returns the answer with its quote. It stops and asks before it sends, buys, books, deletes, signs in or submits typed text outside a search box. Password and card fields stay with you.",
+    "commands": ["npx lean-browser-use click \"On https://books.toscrape.com give the price of the cheapest Travel book.\""],
+    "source": ["src/cli.mjs", "src/web/click.mjs", "docs/ask-and-click.md"],
+    "must_appear": ["click TASK...", "## When it stops and asks", "--ok \"LABEL\""],
+    "keywords": { "primary": "browser use", "secondary": [] }
+  },
+  {
     "id": "pick",
     "name": "Pick guard",
     "kind": "hook",
