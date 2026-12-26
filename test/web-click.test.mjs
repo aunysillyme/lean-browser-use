@@ -162,7 +162,7 @@ test('real browser: local page, shadow controls, guards, origin blocking and suc
   if (!find()) return t.skip('Chrome, Chromium, Edge and Brave are unavailable.');
   let forbidden = 0;
   const other = http.createServer((req, res) => { forbidden++; res.end('private'); }); other.listen(0, '127.0.0.1'); await once(other, 'listening');
-  const server = http.createServer((req, res) => { res.setHeader('Content-Type', 'text/html'); res.end(`<p>The date is Friday.</p><input type="password" aria-label="Password"><button onclick="document.body.dataset.sent='yes'">Send</button><button onclick="this.textContent='Accepted'">Accept</button><form><textarea aria-label="Message"></textarea><button>Continue</button></form><form role="search" onsubmit="event.preventDefault(); document.body.dataset.search='yes'"><input name="q" aria-label="Query"><button>Search</button></form><a href="#t" title="The Whole Long Title">The Whole ...</a><div id="shadow"></div><script>shadow.attachShadow({mode:'open'}).innerHTML='<button>Shadow Next</button>';fetch('http://127.0.0.1:${other.address().port}/private').catch(()=>{});</script>`); });
+  const server = http.createServer((req, res) => { res.setHeader('Content-Type', 'text/html'); if (req.url.startsWith('/form')) { const ann = req.url.includes('Ann') ? ' selected' : ''; return res.end(`<form action="/form"><select name="author" aria-label="Author" onchange="this.form.submit()"><option>-</option><option${ann}>Ann</option></select><select name="tag" aria-label="Tag"><option>-</option><option>world</option></select><button>Go</button></form>`); } res.end(`<p>The date is Friday.</p><input type="password" aria-label="Password"><button onclick="document.body.dataset.sent='yes'">Send</button><button onclick="this.textContent='Accepted'">Accept</button><form><textarea aria-label="Message"></textarea><button>Continue</button></form><form role="search" onsubmit="event.preventDefault(); document.body.dataset.search='yes'"><input name="q" aria-label="Query"><button>Search</button></form><a href="#t" title="The Whole Long Title">The Whole ...</a><div id="shadow"></div><script>shadow.attachShadow({mode:'open'}).innerHTML='<button>Shadow Next</button>';fetch('http://127.0.0.1:${other.address().port}/private').catch(()=>{});</script>`); });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => { server.closeAllConnections(); server.close(); other.closeAllConnections(); other.close(); });
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -172,8 +172,14 @@ test('real browser: local page, shadow controls, guards, origin blocking and suc
   assert.match(loaded.text, /Friday/); assert.ok(loaded.controls.some(c => c.includes('Shadow Next'))); assert.equal(loaded.blocked, 0); assert.equal(forbidden, 0);
   assert.ok(loaded.controls.some(c => c.includes('The Whole Long Title')));
   for (const step of [action('type', 'Password', 'secret'), action('click', 'Send'), action('click', 'Continue')]) assert.match((await page.batch([step])).note, /^ASK:/);
-  assert.equal((await page.batch([action('click', 'Accept')])).note, '');
+  const line = `${loaded.controls.find(c => c.includes('Accept'))}: x?`;
+  assert.deepEqual(await page.labels([action('click', line)]), [action('click', 'Accept')]);
+  assert.equal((await page.batch([action('click', line)])).note, '');
   assert.equal((await page.batch([action('type', 'Query', 'date'), action('click', 'Search')])).note, '');
+  // The first pick reloads the page; the rest of the batch carries on by name.
+  const form = await page.batch([action('open', '', `${origin}/form`)]), number = name => form.controls.find(c => c.includes(name)).split(' ')[0];
+  const reloaded = await page.batch([action('select', number('Author'), 'Ann'), action('select', number('Tag'), 'world'), action('click', number('Go'))]);
+  assert.equal(reloaded.ran, 3); assert.equal(reloaded.note, ''); assert.match(reloaded.url, /author=Ann&tag=world/);
   await page.close(); await browser.close(); assert.equal(fs.existsSync(browser.folder), false); assert.equal(gone(browser.pid), true);
 });
 test('real browser: thrown work error cleans process and temporary folder', { timeout: 20000 }, async t => {
@@ -217,7 +223,8 @@ test('Enter on a Send control and common sign-in labels require approval', async
   const cdp = fakeCDP(control({ label: 'Send', clickable: true })), page = await createPage(cdp, { settleMs: 0 });
   assert.match((await page.batch([action('key', '', 'Enter')])).note, /^ASK:/);
   assert.equal(cdp.calls.filter(([method]) => method.startsWith('Input.')).length, 0);
-  for (const label of ['Sign-in', 'Log-in', 'Checks out', 'Purchase']) assert.match(guard(control({ label }), 'click'), /^ASK:/);
+  for (const label of ['Search books', 'Orders', 'Latest posts']) assert.equal(guard(control({ label }), 'click'), '');
+  for (const label of ['Book now', 'Place order', 'Post', 'Sign-in', 'Log-in', 'Checks out', 'Purchase']) assert.match(guard(control({ label }), 'click'), /^ASK:/);
 });
 test('a refused tracker keeps the task going; a refused main page ends it', async () => {
   const cdp = fakeCDP(), original = cdp.call;
@@ -248,4 +255,9 @@ test('the address in the task opens before the first model turn', async t => {
   const opened = [], run = setup(t, { createPage: async () => ({ state: async () => ({ url: 'about:blank', text: '' }), labels: async a => a, batch: async actions => { opened.push(actions[0]); return { ran: 1, note: '', url: 'https://example.com/x', text: 'The date is Friday.' }; }, close: async () => {} }) });
   const result = await click(['Open https://example.com/x, then read the date'], run.options);
   assert.equal(result.rows[0].calls, 1); assert.deepEqual(opened, [action('open', '', 'https://example.com/x')]);
+});
+test('each turn lists the steps that already worked', async t => {
+  const lists = [], run = setup(t, { askJSON: async options => { const { done } = JSON.parse(options.prompt); lists.push(done); return lists.length < 3 ? next() : found(); } });
+  await click(['Read https://example.com'], run.options);
+  assert.deepEqual(lists, [[], ['click Next'], ['click Next', 'click Next']]);
 });

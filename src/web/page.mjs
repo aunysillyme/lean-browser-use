@@ -1,7 +1,7 @@
 import { checkedURL } from './fetch.mjs';
 import { sleep } from './chrome.mjs';
 
-const risky = /\b(send(?:s|ing)?|post(?:s|ing)?|publish(?:es|ing)?|repl(?:y|ies)|buys?|purchases?|pays?|orders?|checks?[\s-]?out|books?|deletes?|removes?|submits?|subscribes?|unsubscribes?|signs?[\s-]?up|signs?[\s-]?in|logs?[\s-]?in|confirms?|transfers?|invites?|uploads?|authori[sz]es?)\b/i;
+const risky = /\b(send(?:s|ing)?|post(?:ing)?|publish(?:es|ing)?|repl(?:y|ies)|buys?|purchases?|pays?|order|checks?[\s-]?out|book|deletes?|removes?|submits?|subscribes?|unsubscribes?|signs?[\s-]?up|signs?[\s-]?in|logs?[\s-]?in|confirms?|transfers?|invites?|uploads?|authori[sz]es?)\b/i;
 export function guard(control, verb, ok = []) {
   const allowed = !!control.label && ok.includes(control.label);
   if (control.sensitive) return 'ASK: a password or card field';
@@ -40,6 +40,9 @@ function installDriver() {
     const search = !!(e.type === 'search' || e.getAttribute('role') === 'searchbox' || form && (form.getAttribute('role') === 'search' || form.querySelector('input[type=search],[role=searchbox],[name=q],[name=query],[name=search],[name=s]')));
     return { label: w.label(e), clickable: e.matches('a[href],button,input[type=submit],input[type=button],[role=button],[role=link]'), type: e.type || '', sensitive: e.type === 'password' || /(?:^|\s)cc-/.test(e.autocomplete || '') || /card.?number|cardholder|security.?code|cvv|cvc|credit.?card/i.test([e.name, e.id, e.placeholder, w.label(e)].join(' ')), contact: !!form?.querySelector('textarea,input[type=email],input[type=tel],input[type=password]'), search, submit: /^(submit|image)$/.test(e.type), choice: /^(checkbox|radio)$/.test(e.type) || e.tagName === 'SELECT' || /^(switch|checkbox|radio|option|tab)$/.test(e.getAttribute('role')) };
   };
+  // A model may add words after the number it means: "114 a next:" -> "114", unless that is a control's own name.
+  w.number = t => { const n = t.match(/^\d+/)[0]; return w.items[+n] && !w.items.some(e => w.label(e).toLowerCase() === t.toLowerCase()) ? n : ''; };
+  w.only = label => { w.scan(); const same = w.items.flatMap((e, i) => label && w.label(e) === label ? [i] : []); return same.length === 1 ? String(same[0]) : ''; };
   w.find = t => {
     if (/^\d+$/.test(t)) return w.items[+t];
     w.scan(); const n = clean(t).toLowerCase();
@@ -89,6 +92,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
       if (!loading && await run('document.readyState === "complete" && !!window.__lbu && performance.now() - __lbu.at > 500').catch(() => false)) return;
     }
   };
+  const short = async action => /^\d+\s/.test(action.target || '') ? { ...action, target: await run(`__lbu.number(${JSON.stringify(action.target.trim())})`).catch(() => '') || action.target } : { ...action };
   const born = () => run('performance.timeOrigin').catch(() => 0);
   const state = async () => {
     await run(helpers);
@@ -146,7 +150,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
     async labels(actions) {
       const result = [];
       for (const action of actions) {
-        const copy = { ...action };
+        const copy = await short(action);
         if (/^\d+$/.test(copy.target)) copy.target = await run(`__lbu.label(__lbu.find(${JSON.stringify(copy.target)}))`).catch(() => '') || copy.target;
         result.push(copy);
       }
@@ -154,11 +158,22 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
     },
     async batch(actions) {
       let ran = 0, note = ''; const start = await born();
-      for (const action of actions) {
-        if (ran && /^\d+$/.test(action.target) && start !== await born()) { note = 'the page changed; numbers are new'; break; }
+      actions = await Promise.all(actions.map(short));
+      const names = await Promise.all(actions.map(a => /^\d+$/.test(a.target) ? run(`__lbu.label(__lbu.items[${a.target}])`).catch(() => '') : ''));
+      for (const [i, action] of actions.entries()) {
+        if (ran && /^\d+$/.test(action.target) && start !== await born()) {
+          // The page reloaded mid-batch: go on only when one control still has that exact name.
+          await run(helpers);
+          const now = names[i] && await run(`__lbu.only(${JSON.stringify(names[i])})`).catch(() => '');
+          if (!now) { note = 'the page changed; numbers are new'; break; }
+          action.target = now;
+        }
         note = await act(action).catch(e => e.message.slice(0, 200));
         if (note) break;
-        ran++; await settle();
+        ran++;
+        // A form can take a moment to start leaving the page.
+        if (settleMs && /^(click|select|key)$/.test(action.do)) await sleep(150);
+        await settle();
       }
       if ((!note || /^did not load/.test(note)) && await run('location.protocol').catch(() => '') === 'chrome-error:') {
         const { entries, currentIndex } = await call('Page.getNavigationHistory');

@@ -18,7 +18,7 @@ same page on repeat             -> reader spec: references/route-by-job.md
 URL unknown                     -> web search first, then ask
 ```
 
-One call carries every page, every question and every task you already know. Each question names its subject.
+One call carries every page, every question and every task you already know. Each question names its subject. Both kinds of work -> send both commands in the same message.
 
 ## Reply
 
@@ -44,8 +44,8 @@ after      -> check the saved evidence yourself
 ## End
 
 ```text
-close what this run opened -> npx lean-browser-use cleanup --apply
-report                     -> end with "Cleanup:" and what was closed
+ask, click    -> they close their own browser; answer the user
+runner agent  -> npx lean-browser-use cleanup --apply, then end with "Cleanup:" and what was closed
 ```
 
 ## Read when the route needs it

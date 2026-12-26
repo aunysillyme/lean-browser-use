@@ -86,16 +86,21 @@ test('reader screening uses strict booleans and support batches every item', asy
   const env = setup(t); delete env.TYPESAFE_API_KEY;
   assert.equal(await trap('page', { env, askJSON: async options => { assert.equal(options.schema.additionalProperties, false); return { value: { steers: false } }; } }), false);
   let count = 0;
-  const scores = await supported([{ question: 'a', answer: 'b', quotes: ['b'] }, { question: 'c', answer: 'd', quotes: ['d'] }], { env, askJSON: async options => { count++; assert.equal(JSON.parse(options.prompt).length, 2); return { value: { supported: [true, false] } }; } });
-  assert.deepEqual(scores, [1, 0]); assert.equal(count, 1);
+  const scores = await supported([{ question: 'a', answer: 'b', quotes: ['b'] }, { question: 'c', answer: 'd', quotes: ['d'] }], { env, askJSON: async options => { count++; assert.equal(JSON.parse(options.prompt).length, 2); return { value: { items: [{ supported: true, steers: false }, { supported: false, steers: true }] } }; } });
+  assert.deepEqual(scores, [{ score: 1, steers: false }, { score: 0, steers: true }]); assert.equal(count, 1);
 });
 test('Jev support uses one question per item in one request', async t => {
   const env = setup(t);
-  assert.deepEqual(await supported([{}, {}], { env, askJSON: async options => { assert.deepEqual(Object.keys(options.schema), ['item0', 'item1']); return { value: { answers: { item0: { noul: 0.85 }, item1: { noul: 0.4 } } } }; } }), [0.85, 0.4]);
+  assert.deepEqual(await supported([{}, {}], { env, askJSON: async options => { assert.deepEqual(Object.keys(options.schema), ['item0', 'item1']); return { value: { answers: { item0: { noul: 0.85 }, item1: { noul: 0.4 } } } }; } }), [{ score: 0.85, steers: null }, { score: 0.4, steers: null }]);
 });
 test('response-body network errors retry once and no-internet prevents model transport', async t => {
   const env = setup(t); let count = 0;
   await askJSON({ env, model: 'gpt-6-luna', schema, fetchImpl: async () => ++count === 1 ? { status: 200, ok: true, text: async () => { throw new TypeError('body connection lost'); } } : response(reply({ ok: true })) });
   assert.equal(count, 2); assert.equal(rows(env).length, 2);
   await assert.rejects(askJSON({ env: { ...env, LBU_NO_INTERNET: '1' }, model: 'gpt-6-luna', fetchImpl: () => { throw new Error('Transport must stay unused.'); } }), /Network access is disabled/);
+});
+test('a stalled first reply is asked again early', async t => {
+  const env = setup(t), started = Date.now(); let count = 0;
+  const result = await askJSON({ env, model: 'gpt-6-luna', prompt: 'short', schema, fetchImpl: async (_url, { signal }) => ++count === 1 ? new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))) : response(reply({ ok: true })) });
+  assert.deepEqual(result.value, { ok: true }); assert.equal(count, 2); assert.ok(Date.now() - started < 9000);
 });

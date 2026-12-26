@@ -27,7 +27,7 @@ function transport(handler) {
 const pageText = 'The launch date is Friday. ' + 'Ordinary page content. '.repeat(250);
 const answer = (id, text = 'The launch date is Friday.') => ({ id, found: true, answer: 'Friday', quotes: [{ page: 0, text }] });
 function optionsFor(t, extra = {}) {
-  return { env: envFor(t), fetchPage: async url => ({ url, text: pageText, file: null, error: null, fast: true }), render: async () => { throw new Error('Rendering should be unnecessary.'); }, trap: async () => false, supported: async items => items.map(() => 1), askJSON: async options => ({ value: { answers: JSON.parse(options.prompt).questions.map(q => answer(q.id)) }, input: 5, output: 2 }), ...extra };
+  return { env: envFor(t), fetchPage: async url => ({ url, text: pageText, file: null, error: null, fast: true }), render: async () => { throw new Error('Rendering should be unnecessary.'); }, trap: async () => false, supported: async items => items.map(() => ({ score: 1, steers: false })), askJSON: async options => ({ value: { answers: JSON.parse(options.prompt).questions.map(q => answer(q.id)) }, input: 5, output: 2 }), ...extra };
 }
 
 test('private, loopback, link-local, CGNAT, multicast and metadata addresses are refused', async t => {
@@ -94,9 +94,9 @@ test('second reader receives failed questions only, with every page', async t =>
   assert.equal(rows.length, 2); assert.ok(rows.every(row => row.command === 'ask')); assert.ok(result.summary.usd > 0);
 });
 test('matching quoted answers from two distinct readers accept support at 0.50', async t => {
-  const result = await ask(['https://example.com'], ['When?'], optionsFor(t, { supported: async items => items.map(() => 0.5) }));
+  const result = await ask(['https://example.com'], ['When?'], optionsFor(t, { supported: async items => items.map(() => ({ score: 0.5, steers: false })) }));
   assert.equal(result.exitCode, 0); assert.equal(result.rows[0].model, 'gemini-helium');
-  const rejected = await ask(['https://example.com'], ['When?'], optionsFor(t, { supported: async items => items.map(() => 0.49) }));
+  const rejected = await ask(['https://example.com'], ['When?'], optionsFor(t, { supported: async items => items.map(() => ({ score: 0.49, steers: false })) }));
   assert.equal(rejected.exitCode, 1);
 });
 test('short pages render immediately, then failed questions trigger the under-5000 fallback', async t => {
@@ -128,4 +128,14 @@ test('web command help and argument errors are independent of installer flags', 
 });
 test('HTML nested and unfinished hidden elements stay hidden, and named entities decode', () => {
   assert.equal(htmlText('<p title="a > b">Visible &NotEqualTilde; &CounterClockwiseContourIntegral;</p><template><template>hidden</template>also hidden</template><script>unfinished'), 'Visible ≂̸ ∳');
+});
+test('without Jev, only answers and quotes are screened, in one check', async t => {
+  for (const [steers, untrusted] of [[false, false], [true, true], [undefined, true]]) {
+    const prompts = [], options = optionsFor(t, { trap: undefined, supported: undefined });
+    const read = options.askJSON;
+    options.askJSON = async o => { if (o.schema.properties.answers) return read(o); prompts.push(o.prompt); return { value: { items: [{ supported: true, steers }] } }; };
+    const result = await ask(['https://example.com'], ['When?'], options);
+    assert.equal(result.rows[0].ok, true); assert.equal(result.rows[0].untrusted, untrusted); assert.equal(result.summary.pages[0].untrusted, true);
+    assert.equal(prompts.length, 1); assert.ok(prompts[0].length < 500);
+  }
 });

@@ -69,4 +69,4 @@ try {
   const summary = Object.fromEntries(only.map(arm => { const mine = rows.filter(r => r.arm === arm); return [arm, Object.fromEntries(['right', 'seconds', 'claude_tokens', 'total_usd'].map(k => [k, median(mine.map(r => r[k]))]))]; }));
   fs.writeFileSync(out, `${JSON.stringify({ measured: new Date().toISOString().slice(0, 10), model, claude_code: execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim(), node: process.version, tasks: spec.tasks.map(t => t.ask), summary, rows }, null, 2)}\n`);
   console.log(JSON.stringify(summary, null, 2));
-} finally { fs.rmSync(work, { recursive: true, force: true }); }
+} finally { if (process.argv.includes('--keep')) console.error(`kept ${work}`); else fs.rmSync(work, { recursive: true, force: true }); }

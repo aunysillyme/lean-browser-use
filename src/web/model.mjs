@@ -50,6 +50,8 @@ export async function askJSON({ model, prompt, brief, schema, effort = 'low', ti
     url = 'https://api.typesafe.ai/v1/systemone'; headers.Authorization = `Bearer ${key}`;
     body = { state: prompt, model: item.id, questions: schema };
   }
+  // Most replies take a second or two; one that stalls is asked again early, and the second try gets the full wait.
+  const patience = Math.min(timeoutMs, 5000 + String(prompt ?? '').length / 20);
   for (let attempt = 0; attempt < 2; attempt++) {
     let response, data, counted = false, received = false;
     const account = () => {
@@ -62,7 +64,7 @@ export async function askJSON({ model, prompt, brief, schema, effort = 'low', ti
       if (onUsage) onUsage(row); else record(row, env);
     };
     try {
-      response = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+      response = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(attempt ? timeoutMs : patience) });
       if (response.status === 401 || response.status === 403) { account(); throw new Error(`Model HTTP ${response.status}`); }
       const raw = await response.text(); received = true;
       try { data = JSON.parse(raw); } catch { data = null; }

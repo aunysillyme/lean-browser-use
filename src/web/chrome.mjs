@@ -62,7 +62,7 @@ export async function launch({ show = false, env = process.env, executable = fin
   const handlers = Object.fromEntries(signals.map(signal => [signal, () => { close().finally(() => process.exit(128 + ({ SIGINT: 2, SIGTERM: 15, SIGHUP: 1 })[signal])); }]));
   for (const signal of signals) process.once(signal, handlers[signal]);
   try {
-    child = spawnImpl(executable, args, { stdio: 'ignore', windowsHide: !show, detached: process.platform !== 'win32' });
+    child = spawnImpl(executable, args, { stdio: 'ignore', windowsHide: !show, detached: process.platform !== 'win32', env: { ...process.env, TMPDIR: folder } });
     child.once('exit', () => { exited = true; }); child.once('error', e => { spawnError = e; exited = true; });
     for (let i = 0; i < 150; i++) {
       if (spawnError) throw spawnError;
