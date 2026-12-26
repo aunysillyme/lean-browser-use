@@ -100,7 +100,7 @@ test('response-body network errors retry once and no-internet prevents model tra
   await assert.rejects(askJSON({ env: { ...env, LBU_NO_INTERNET: '1' }, model: 'gpt-6-luna', fetchImpl: () => { throw new Error('Transport must stay unused.'); } }), /Network access is disabled/);
 });
 test('a stalled first reply is asked again early', async t => {
-  const env = setup(t), started = Date.now(); let count = 0;
+  const env = setup(t), started = Date.now(), awake = setInterval(() => {}, 1000); t.after(() => clearInterval(awake)); let count = 0;
   const result = await askJSON({ env, model: 'gpt-6-luna', prompt: 'short', schema, fetchImpl: async (_url, { signal }) => ++count === 1 ? new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))) : response(reply({ ok: true })) });
   assert.deepEqual(result.value, { ok: true }); assert.equal(count, 2); assert.ok(Date.now() - started < 9000);
 });

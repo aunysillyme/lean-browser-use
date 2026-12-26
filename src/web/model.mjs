@@ -51,7 +51,7 @@ export async function askJSON({ model, prompt, brief, schema, effort = 'low', ti
     body = { state: prompt, model: item.id, questions: schema };
   }
   // Most replies take a second or two; one that stalls is asked again early, and the second try gets the full wait.
-  const patience = Math.min(timeoutMs, 5000 + String(prompt ?? '').length / 20);
+  const patience = Math.min(timeoutMs, 5000 + Math.ceil(String(prompt ?? '').length / 20));
   for (let attempt = 0; attempt < 2; attempt++) {
     let response, data, counted = false, received = false;
     const account = () => {
