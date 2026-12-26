@@ -1,5 +1,5 @@
 // Paired benchmark on a clean machine: Claude Code driving a browser itself, against the same prompt with lean-browser-use.
-// node scripts/bench.mjs --runs 3 --model claude-sonnet-5-6 --out bench.json
+// node scripts/bench.mjs --set unseen --runs 3 --model claude-sonnet-5-6 --out bench.json
 // Needs: claude (signed in by environment), Chromium, OPENAI_API_KEY and optionally GEMINI_API_KEY and TYPESAFE_API_KEY.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -14,9 +14,12 @@ const only = flag('--arms', 'browser,lean').split(',');
 const spec = JSON.parse(fs.readFileSync(path.join(root, 'scripts/bench-tasks.json'), 'utf8'));
 const chrome = process.env.LBU_CHROME || ['chromium', 'google-chrome', 'chromium-browser'].map(name => { try { return execFileSync('which', [name], { encoding: 'utf8' }).trim(); } catch { return ''; } }).find(Boolean);
 if (!chrome) throw new Error('No Chromium found; set LBU_CHROME.');
+// tuned: used while building the commands. unseen: written afterwards, first run for the published numbers.
+const set = flag('--set', 'unseen'), chosen = spec.sets[set];
+if (!chosen) throw new Error('Use --set tuned or --set unseen.');
 const work = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'lbu-bench-'));
 const tarball = path.join(work, execFileSync('npm', ['pack', '--silent', '--pack-destination', work], { cwd: root, encoding: 'utf8' }).trim().split('\n').at(-1));
-const tasks = spec.tasks.map((t, i) => `${i + 1}. ${t.ask}`).join('\n');
+const tasks = chosen.map((t, i) => `${i + 1}. ${t.ask}`).join('\n');
 const ending = 'Do every task on the live pages, never from memory. Reply with only the numbered answers.';
 
 function prepare(arm, run) {
@@ -49,7 +52,7 @@ async function one(arm, run) {
   const place = prepare(arm, run), got = await claude(place);
   let reply = {}; try { reply = JSON.parse(got.stdout); } catch { reply = { result: '', error: (got.stderr || got.stdout).slice(-400) }; }
   const text = squash(reply.result || '');
-  const right = spec.tasks.map(t => t.expect.every(e => text.includes(squash(e))));
+  const right = chosen.map(t => t.expect.every(e => text.includes(squash(e))));
   const usage = Object.values(reply.modelUsage || {});
   const sum = key => usage.reduce((n, u) => n + (u[key] || 0), 0);
   const ledger = path.join(place.cache, 'helper-usage.jsonl');
@@ -67,6 +70,6 @@ try {
   for (let run = 1; run <= runs; run++) for (const arm of run % 2 ? only : [...only].reverse()) rows.push(await one(arm, run));
   const median = list => { const s = [...list].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
   const summary = Object.fromEntries(only.map(arm => { const mine = rows.filter(r => r.arm === arm); return [arm, Object.fromEntries(['right', 'seconds', 'claude_tokens', 'total_usd'].map(k => [k, median(mine.map(r => r[k]))]))]; }));
-  fs.writeFileSync(out, `${JSON.stringify({ measured: new Date().toISOString().slice(0, 10), model, claude_code: execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim(), node: process.version, tasks: spec.tasks.map(t => t.ask), summary, rows }, null, 2)}\n`);
+  fs.writeFileSync(out, `${JSON.stringify({ measured: new Date().toISOString().slice(0, 10), model, set, claude_code: execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim(), node: process.version, tasks: chosen.map(t => t.ask), summary, rows }, null, 2)}\n`);
   console.log(JSON.stringify(summary, null, 2));
 } finally { if (process.argv.includes('--keep')) console.error(`kept ${work}`); else fs.rmSync(work, { recursive: true, force: true }); }
