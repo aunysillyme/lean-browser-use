@@ -11,7 +11,9 @@ export const turnSchema = { type: 'object', properties: { actions: { type: 'arra
 const addressOf = task => { try { return new URL(task.match(/https?:\/\/[^\s<>"']+/)?.[0].replace(/[.,;:!?)\]]+$/, '')); } catch { return undefined; } };
 const shown = state => normalize([state.title, state.text, ...(state.controls || [])].filter(Boolean).join('\n'));
 // Every line of the quote must be on one page seen; layout splits a sentence into lines the model rejoins.
-const proven = (quote, pages) => { const lines = quote.split('\n').map(normalize).filter(Boolean); return !!lines.length && pages.some(page => lines.every(line => page.includes(line))); };
+const provenOn = (quote, pages) => { const lines = quote.split('\n').map(normalize).filter(Boolean); return lines.length ? pages.findLast(page => lines.every(line => page.text.includes(line))) : undefined; };
+// A page may cut a title short in its text and keep it whole in the link; the proof check sees both.
+const fullNames = (quote, page) => { const lines = quote.split('\n').map(normalize).filter(line => line.length > 3); return page.controls.filter(c => lines.some(line => normalize(c).includes(line))).slice(0, 5); };
 function loadMemory(env) { try { return readLines(path.join(cacheDir(env), 'click-runs.jsonl')); } catch { return []; } }
 function saveMemory(row, env) { try { write(path.join(cacheDir(env), 'click-runs.jsonl'), JSON.stringify(row) + '\n', true); } catch { console.error('Warning: click steps could not be saved.'); } }
 const validTurn = turn => turn && typeof turn.found === 'boolean' && ['notes', 'answer', 'quote'].every(k => typeof turn[k] === 'string') && Array.isArray(turn.actions) && turn.actions.every(a => a && turnSchema.properties.actions.items.properties.do.enum.includes(a.do) && typeof a.target === 'string' && typeof a.text === 'string');
@@ -48,7 +50,7 @@ export async function click(tasks, options = {}) {
           if (old) {
             memory = true;
             for (const actions of old.steps.slice(0, 15)) {
-              state = await page.batch(actions); seen.push(shown(state)); screen(state);
+              state = await page.batch(actions); seen.push({ text: shown(state), controls: state.controls || [] }); screen(state);
               if (state.note || state.blocked || state.error) break;
             }
           }
@@ -61,7 +63,7 @@ export async function click(tasks, options = {}) {
             row.url = state.url || row.url; row.model = model.id;
             row.blocked ||= !!state.blocked; row.ask ||= /^ASK:/.test(state.note || '');
             if (state.sent) row.sent = true;
-            seen.push(shown(state)); screen(state);
+            seen.push({ text: shown(state), controls: state.controls || [] }); screen(state);
             if (row.ask || row.blocked) { row.why = state.note || 'A request was blocked.'; break; }
             if (state.error) { row.why = state.error; break; }
             if (/did not load/.test(state.note || '')) {
@@ -76,10 +78,11 @@ export async function click(tasks, options = {}) {
             notes = [notes, result.notes].filter(Boolean).join('\n').slice(-24000);
             if (result.found) {
               row.answer = result.answer; row.quote = result.quote;
-              row.ok = !result.actions.length && !!result.answer.trim() && proven(result.quote, seen);
+              const proof = provenOn(result.quote, seen);
+              row.ok = !result.actions.length && !!result.answer.trim() && !!proof;
               row.why = row.ok ? '' : 'The closing quote was not on a page seen.';
               if (row.ok) {
-                const [check] = await (options.supported || supported)([{ question: `Report what this task asks for; its steps were already done: ${task}`, answer: row.answer, quotes: [{ url: row.url, text: row.quote }] }], { ...options, env, askJSON: call });
+                const [check] = await (options.supported || supported)([{ question: `Report what this task asks for; its steps were already done: ${task}`, answer: row.answer, quotes: [{ url: row.url, text: row.quote }, ...fullNames(row.quote, proof).map(text => ({ url: row.url, text }))] }], { ...options, env, askJSON: call, facts: true });
                 steers = check.steers;
                 if (!(check.score >= 0.5)) { row.ok = false; row.why = 'The quote does not prove the answer.'; }
               }
@@ -100,7 +103,7 @@ export async function click(tasks, options = {}) {
             const worked = labels.slice(0, state.ran);
             done.push(...worked.map(a => [a.do, a.target, a.text].filter(Boolean).join(' ')));
             if (worked.length && worked.every(a => !/^\d+$/.test(a.target))) steps.push(worked);
-            seen.push(shown(state)); screen(state);
+            seen.push({ text: shown(state), controls: state.controls || [] }); screen(state);
             row.url = state.url || row.url; row.blocked ||= !!state.blocked; row.ask ||= /^ASK:/.test(state.note || '');
             if (state.sent) row.sent = true;
             if (row.ask || row.blocked) { row.why = state.note || 'A request was blocked.'; break; }

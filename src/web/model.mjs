@@ -50,9 +50,9 @@ export async function askJSON({ model, prompt, brief, schema, effort = 'low', ti
     url = 'https://api.typesafe.ai/v1/systemone'; headers.Authorization = `Bearer ${key}`;
     body = { state: prompt, model: item.id, questions: schema };
   }
-  // Most replies take a second or two; one that stalls is asked again early, and the second try gets the full wait.
+  // Most replies take a second or two; one that stalls is asked again early, twice, before the full wait.
   const patience = Math.min(timeoutMs, 5000 + Math.ceil(String(prompt ?? '').length / 20));
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     let response, data, counted = false, received = false;
     const account = () => {
       if (counted) return;
@@ -64,7 +64,7 @@ export async function askJSON({ model, prompt, brief, schema, effort = 'low', ti
       if (onUsage) onUsage(row); else record(row, env);
     };
     try {
-      response = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(attempt ? timeoutMs : patience) });
+      response = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(attempt < 2 ? Math.min(timeoutMs, patience * (attempt + 1)) : timeoutMs) });
       if (response.status === 401 || response.status === 403) { account(); throw new Error(`Model HTTP ${response.status}`); }
       const raw = await response.text(); received = true;
       try { data = JSON.parse(raw); } catch { data = null; }
@@ -82,6 +82,7 @@ export async function askJSON({ model, prompt, brief, schema, effort = 'low', ti
       return { value, input: Number(data?.usage?.input_tokens ?? data?.usage?.total_input_tokens ?? 0), output: Number(data?.usage?.output_tokens ?? data?.usage?.total_output_tokens ?? 0) + Number(data?.usage?.total_thought_tokens || 0) };
     } catch (e) {
       account();
+      if (attempt < 2 && e.name === 'TimeoutError') continue;
       if (attempt === 0 && (!response || !received && response.status !== 401 && response.status !== 403)) continue;
       throw new Error(redact(e.message, env));
     }

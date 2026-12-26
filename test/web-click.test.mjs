@@ -302,3 +302,8 @@ test('a new page takes labels only by exact name', async () => {
   const state = await page.batch([action('open', '', 'https://example.com/next'), action('click', 'Next')]);
   assert.equal(state.ran, 1); assert.ok(cdp.calls.some(([, p]) => p.expression?.startsWith('__lbu.only("Next")')));
 });
+test('the proof check sees a title the page text cuts short', async t => {
+  let quotes; const run = setup(t, { createPage: async () => ({ state: async () => ({ url: 'https://example.com', text: '1st to Die (Women ...\n£5', controls: ['0 a Other', '1 a 1st to Die (Women of the Club)'] }), close: async () => {} }), supported: async items => { quotes = items[0].quotes.map(q => q.text); return [{ score: 1, steers: false }]; }, askJSON: async () => found('1st to Die (Women ...\n£5') });
+  assert.equal((await click(['Read https://example.com'], run.options)).rows[0].ok, true);
+  assert.deepEqual(quotes, ['1st to Die (Women ...\n£5', '1 a 1st to Die (Women of the Club)']);
+});
