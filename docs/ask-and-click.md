@@ -41,7 +41,9 @@ Private and local addresses are refused, except the exact site named in your own
 2. submits a form holding typed text, unless it is a search box
 3. takes a password, card number or one-time code
 
-Run the same command with `--ok "LABEL"` to approve one control by its exact name. Password and card fields stay with you. The check runs where the page's own scripts cannot see or change it, and a second check holds any form post that carries typed text.
+Run the same command with `--ok "LABEL"` to approve one control by its exact name. Password and card fields stay with you. The check runs where the page's own scripts cannot see or change it, and a second check holds a form post that carries typed text.
+
+A page's own scripts can send what is typed into that page to their servers, as in any browser. Give `click` only text you are willing to share with the site.
 
 ## Read the result
 

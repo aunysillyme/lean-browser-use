@@ -143,3 +143,6 @@ test('an address after a question is still a page', () => {
   const result = cli(['ask', 'https://a.example', '-q', 'When?', 'https://b.example', '-q', 'Where?'], { env: { ...process.env, OPENAI_API_KEY: 'reader-test', GEMINI_API_KEY: '', TYPESAFE_API_KEY: '', LBU_NO_INTERNET: '1', LBU_CHROME: '/missing', PATH: '' } });
   assert.match(result.stdout, /b\.example/); assert.doesNotMatch(result.stdout, /"q":"https/);
 });
+test('a quote keeps the separators inside its numbers', () => {
+  assert.equal(contains('Total 5,398', 'Total 5.398'), false); assert.equal(contains('Total 5,398 (net).', 'total 5,398 net'), true); assert.equal(contains('It is £53.98!', '53.98'), true);
+});

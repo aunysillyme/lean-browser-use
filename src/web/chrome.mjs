@@ -35,7 +35,7 @@ export async function connect(url, WebSocketImpl = WebSocket) {
 export async function launch({ show = false, env = process.env, executable = find(env), spawnImpl = spawn } = {}) {
   if (!executable) throw new Error('Install Chrome, Chromium, Edge or Brave, or set LBU_CHROME.');
   const folder = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'lbu-chrome-'));
-  const args = [`--user-data-dir=${folder}`, '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1', '--no-first-run', '--no-default-browser-check', '--window-size=1280,900', '--disable-gpu', '--deny-permission-prompts', '--disable-background-networking', '--disable-quic', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'];
+  const args = [`--user-data-dir=${folder}`, '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1', '--block-new-web-contents', '--no-first-run', '--no-default-browser-check', '--window-size=1280,900', '--disable-gpu', '--deny-permission-prompts', '--disable-background-networking', '--disable-quic', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'];
   if (!show) args.push('--headless=new');
   if (process.platform === 'linux' && process.getuid?.() === 0) args.push('--no-sandbox');
   args.push('about:blank');

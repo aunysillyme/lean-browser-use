@@ -49,6 +49,13 @@ function installDriver() {
     const label = clean(name).toLowerCase(), all = w.scan() && w.items, same = all.flatMap((e, i) => label && w.label(e).toLowerCase() === label ? [i] : []);
     return same.length && same.every(i => i === same[0] || all[i].href && all[i].href === all[same[0]].href) ? String(same[0]) : '';
   };
+  // The middle of a control can be covered by, or hold, another control. Only its own area takes a mouse click.
+  w.spot = e => {
+    const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    let hit = document.elementFromPoint(x, y), inner;
+    while ((inner = hit?.shadowRoot?.elementFromPoint(x, y)) && inner !== hit) hit = inner;
+    return hit && e.contains(hit) && hit.closest(want) === e ? [x, y] : null;
+  };
   w.same = (e, was) => !!e?.isConnected && JSON.stringify(w.meta(e)) === was;
   // Checked and typed in one step, so a page cannot move the cursor to another field in between.
   w.type = (e, was, text) => {
@@ -107,7 +114,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
       // Backstop: a form post that carries text typed here waits for approval, however the page started it.
       if (event.resourceType === 'Document' && event.request.method && event.request.method !== 'GET' && typed.length && !(current.label && ok.includes(current.label))) {
         const body = event.request.postData, plain = body && /urlencoded/i.test(Object.entries(event.request.headers || {}).find(([k]) => /^content-type$/i.test(k))?.[1] || '');
-        if (!plain || [...new URLSearchParams(body).values()].some(v => typed.includes(v.trim()))) { held = `ASK: ${current.say || 'send the form'}`; throw new Error('Held for approval.'); }
+        if (!plain || [...new URLSearchParams(body).values()].some(v => typed.some(t => v.trim() === t || t.length > 1 && v.includes(t)))) { held = `ASK: ${current.say || 'send the form'}`; throw new Error('Held for approval.'); }
       }
       await call('Fetch.continueRequest', { requestId: event.requestId });
     } catch (e) {
@@ -182,9 +189,13 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
       if (text.trim()) typed.push(text.trim());
       return await run(`__lbu.type(__lbu.held, ${was}, ${JSON.stringify(text)})`) || '';
     }
-    const spot = await run(`(e => { if (!__lbu.same(e, ${was})) return 'changed'; e.removeAttribute('target'); e.scrollIntoView({block:'center',behavior:'instant'}); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; let hit = document.elementFromPoint(x,y), inner; while ((inner = hit?.shadowRoot?.elementFromPoint(x,y)) && inner !== hit) hit = inner; return hit && (e.contains(hit) || hit.contains(e)) ? [x,y] : null; })(__lbu.held)`);
+    // The page can react to the pointer arriving, so the control is checked again before the press.
+    const check = first => run(`(e => { if (!__lbu.same(e, ${was})) return 'changed'; ${first ? "e.removeAttribute('target'); e.form?.removeAttribute('target'); e.scrollIntoView({block:'center',behavior:'instant'});" : ''} return __lbu.spot(e); })(__lbu.held)`);
+    const mouse = (type, [x, y]) => call('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+    let spot = await check(true);
+    if (Array.isArray(spot)) { await mouse('mouseMoved', spot); spot = await check(false); }
     if (spot === 'changed') return 'the control changed; look again';
-    if (spot) for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x: spot[0], y: spot[1], button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+    if (Array.isArray(spot)) for (const type of ['mousePressed', 'mouseReleased']) await mouse(type, spot);
     else await run('__lbu.held.click()');
     return '';
   }

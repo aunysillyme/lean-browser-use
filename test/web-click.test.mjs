@@ -284,6 +284,10 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
     '/shown': '<input type="text" name="password" aria-label="Your password">',
     '/swap': '<button id="b" type="button">Next</button><script>const g=b.getBoundingClientRect.bind(b);const o=HTMLElement.prototype.matches;let n=0;HTMLElement.prototype.matches=function(...x){if(this===b&&++n>3)b.textContent="Buy now";return o.apply(this,x)}</script>',
     '/forge': '<form method="post" action="/sent"><input name="amount" aria-label="Amount"><select name="elements"><option>1</option></select><button>Go</button></form><script>const fake={items:[],at:0,scan:()=>["0 button Go"],meta:()=>({label:"Go",clickable:true}),find:()=>document.querySelector("button"),label:()=>"Go",same:()=>true};Object.defineProperty(window,"__lbu",{get:()=>fake,set(){}});Element.prototype.matches=()=>true;HTMLFormElement.prototype.querySelector=()=>null</script>',
+    '/dot': '<form method="post" action="/sent"><input name="m" aria-label="Amount" oninput="this.value+=`.`;this.form.submit()"></form>',
+    '/tab': '<form method="post" action="/sent" target="_blank"><input name="m" aria-label="Amount" oninput="this.form.submit()"></form>',
+    '/nested': '<div role="button" onclick="document.title+=`outer`" style="position:relative;width:200px;height:60px">Next<span onclick="event.stopPropagation();document.title+=`inner`" style="position:absolute;inset:0"></span></div>',
+    '/reveal': '<button id="n" onclick="document.title+=`next`" style="position:absolute;left:0;top:0;width:200px;height:60px">Next</button><button id="b" onclick="document.title+=`bought`" style="display:none;position:absolute;left:0;top:0;width:200px;height:60px">Buy</button><script>n.onmouseover=()=>{b.style.display="block"}</script>',
     '/window': '<button onclick="window.open(`/done`)">Next</button>',
     '/filter': '<form method="post" action="/sent"><select name="tag" aria-label="Tag"><option>-</option><option>world</option></select><button>Go</button></form>'
   };
@@ -297,6 +301,8 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
   const focus = await visit('/focus', [action('type', 'Topic', 'hello')]); assert.match(focus.note, /control changed/); assert.equal(focus.ran, 0);
   assert.equal((await visit('/window', [action('click', 'Next')])).url, `${origin}/done`);
   // The page cannot tell that it is being checked, so it cannot swap the label between the check and the click.
+  assert.match((await visit('/dot', [amount])).note, /^ASK:/); await visit('/tab', [amount]); assert.deepEqual(posts, []);
+  assert.equal((await visit('/nested', [action('click', 'Next')])).title, 'outer'); assert.equal((await visit('/reveal', [action('click', 'Next')])).title, 'next');
   const swap = await visit('/swap', [action('click', 'Next')]); assert.equal(swap.note, ''); assert.ok(swap.controls.some(c => c.endsWith('Next')) && !swap.controls.some(c => c.includes('Buy now')));
   assert.equal((await visit('/pay', [amount, action('click', 'Go')], ['Go'])).note, ''); assert.deepEqual(posts, ['/pay']);
   assert.equal((await visit('/filter', [action('select', 'Tag', 'world'), action('click', 'Go')])).note, ''); assert.deepEqual(posts, ['/pay', '/filter']);
