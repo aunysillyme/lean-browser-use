@@ -13,7 +13,7 @@
     {
       "id": "tests_passing",
       "claim": "Passing Node tests, including Python suite checks",
-      "value": 447,
+      "value": 449,
       "unit": "tests",
       "measured": "2026-12-26",
       "expires": "2027-03-26",
@@ -41,9 +41,9 @@
       "id": "guard_ms_median",
       "claim": "Median wall time per guard via its shim over 50 calls",
       "value": {
-        "pick-guard": 27.206,
-        "retry-guard": 26.734,
-        "batch-nudge": 27.33
+        "pick-guard": 27.705,
+        "retry-guard": 26.976,
+        "batch-nudge": 26.118
       },
       "unit": "ms",
       "measured": "2026-12-26",
@@ -53,7 +53,7 @@
     {
       "id": "install_ms",
       "claim": "Install wall time into a new temporary config directory",
-      "value": 51.784,
+      "value": 51.326,
       "unit": "ms",
       "measured": "2026-12-26",
       "expires": "2027-03-26",
@@ -62,7 +62,7 @@
     {
       "id": "tarball_bytes",
       "claim": "Packed tarball size reported before this proof refresh",
-      "value": 123428,
+      "value": 123887,
       "unit": "bytes",
       "measured": "2026-12-26",
       "expires": "2027-03-26",
