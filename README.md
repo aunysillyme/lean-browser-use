@@ -9,15 +9,15 @@
 
 | New public web tasks | Plain browser | 0.2.0 | Change |
 | --- | --- | --- | --- |
-| Cost, helper included | $0.110 | $0.055 | 50% less |
-| Claude tokens | 188K | 59K | 69% less |
-| Time | 30.6 s | 22.3 s | 27% less |
+| Cost, helper included | $0.107 | $0.055 | 49% less |
+| Claude tokens | 163K | 59K | 64% less |
+| Time | 28.7 s | 20.0 s | 30% less |
 | Right answers | 24/24 | 24/24 | Same |
 
-![Terminal recording: the saved benchmark prints six runs a side, then medians of $0.110 against $0.055, 188K against 59K Claude tokens and 30.6 against 22.3 seconds](docs/proof.gif)
+![Terminal recording: the saved benchmark prints six runs a side, then medians of $0.107 against $0.055, 163K against 59K Claude tokens and 28.7 against 20.0 seconds](docs/proof.gif)
 
 Medians of six runs a side on four tasks, using `ask` and `click` with an OpenAI and a Gemini key.
-Two other task sets cost 23% and 28% less, and 0.2.0 was cheaper in all 12 paired runs: [how it was measured](docs/benchmark.md#ask-and-click-against-a-plain-browser).
+Two other task sets cost 24% and 39% less, and 0.2.0 was cheaper in 11 of 12 paired runs: [how it was measured](docs/benchmark.md#ask-and-click-against-a-plain-browser).
 
 For Claude Code users who run browser work in their sessions.
 You get a skill, a runner agent (a fresh subagent that does the browser work), three hooks and a token meter (the `measure` command that counts tokens per step).

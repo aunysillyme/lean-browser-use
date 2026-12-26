@@ -8,20 +8,20 @@ Measured on 2026-12-26 with Claude Code 2.1.336 and Claude Sonnet 5.6, on a clea
 
 | Task set | Runs a side | Plain browser cost | 0.2.0 cost | Cost | Claude tokens | Time |
 | --- | --- | --- | --- | --- | --- | --- |
-| Fresh | 6 | $0.110 | $0.055 | 50% less | 69% less | 27% less |
-| Second | 3 | $0.084 | $0.065 | 23% less | 63% less | 16% less |
-| Tuned | 3 | $0.099 | $0.071 | 28% less | 71% less | 20% less |
+| Fresh | 6 | $0.107 | $0.055 | 49% less | 64% less | 30% less |
+| Second | 3 | $0.083 | $0.063 | 24% less | 40% less | Same |
+| Tuned | 3 | $0.117 | $0.071 | 39% less | 78% less | 24% less |
 
-Values are medians. Every answer was right on both sides, and 0.2.0 cost less in each of the 12 paired runs.
+Values are medians. Every answer was right on both sides, and 0.2.0 cost less in 11 of the 12 paired runs. In the other, answers failed their proof check, the backup model and Claude looked again, and the run cost $0.133 against $0.083.
 
-- **Fresh** tasks were written after the last change to the commands and run once. The README table uses them.
+- **Fresh** tasks were written after tuning ended. A first pass measured 50% less cost. Safety fixes followed, so all three sets were measured again on the finished code; the tables show those runs, and the README uses this set.
 - **Second** and **tuned** tasks were seen while the commands were being built, then run again on the finished code.
 
 Each set holds four public tasks: one question across three pages, and three that need clicking, searching or choosing. The plain side is Claude Code driving a browser through [Playwright MCP](https://github.com/microsoft/playwright-mcp) 0.0.88. The other side is the same prompt with this package. Every run starts from an empty Claude Code config, and the sides alternate on one machine.
 
 Cost is what Claude Code reports plus every logged helper call at list prices. Both an OpenAI and a Gemini key were set, so Gemini Helium could redo what GPT-6 Luna failed to prove. A helper call that times out reports no tokens, so a real bill can be slightly higher.
 
-In earlier runs on unfinished code, single runs cost more than the plain browser, one of them $0.41. The causes were fixed before these runs. An answer that fails its proof check still costs extra, because the backup model and Claude look again.
+In earlier runs on unfinished code, single runs cost more than the plain browser, one of them $0.41. Most causes were fixed before these runs. An answer that fails its proof check still costs extra.
 
 Version 0.1.5 is not in this table. Its runner needs Claude in Chrome or the desktop Browser pane, which a machine without a screen cannot run.
 
