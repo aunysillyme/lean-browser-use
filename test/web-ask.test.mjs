@@ -135,7 +135,7 @@ test('without Jev, only answers and quotes are screened, in one check', async t 
     const read = options.askJSON;
     options.askJSON = async o => { if (o.schema.properties.answers) return read(o); prompts.push(o.prompt); return { value: { items: [{ supported: true, steers }] } }; };
     const result = await ask(['https://example.com'], ['When?'], options);
-    assert.equal(result.rows[0].ok, true); assert.equal(result.rows[0].untrusted, untrusted); assert.equal(result.summary.pages[0].untrusted, true);
+    assert.equal(result.rows[0].ok, true); assert.equal(result.rows[0].untrusted, untrusted); assert.equal(!!result.summary.pages, untrusted);
     assert.equal(prompts.length, 1); assert.ok(prompts[0].length < 500);
   }
 });

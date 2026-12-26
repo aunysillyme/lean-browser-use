@@ -109,7 +109,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
     if (verb === 'wait') {
       const read = () => run('document.body?.innerText || ""').catch(() => ''), was = await read();
       let last = was, since = Date.now();
-      for (const end = Date.now() + (text ? 10000 : 5000); Date.now() < end; await sleep(150)) {
+      for (const end = Date.now() + (text ? 10000 : 2500); Date.now() < end; await sleep(150)) {
         const now = await read();
         if (text && now.toLowerCase().includes(text.toLowerCase())) return '';
         if (now !== last) { last = now; since = Date.now(); }

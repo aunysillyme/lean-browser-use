@@ -74,5 +74,7 @@ export async function ask(urls, questions, options = {}) {
   }
   await Promise.all(screenings);
   if (whole) for (const row of rows) row.untrusted = (row.sources.length ? pages.filter(p => row.sources.some(s => s.url === p.url)) : pages).some(p => p.untrusted);
-  return { rows, summary: { pages: pages.map(({ url, file, error, untrusted }) => ({ url, file, error, untrusted })), usd: usage.usd, seconds: (Date.now() - start) / 1000 }, exitCode: rows.every(r => r.ok) ? 0 : 1 };
+  // Page files matter when an answer needs a second look; otherwise the answers are the whole reply.
+  const look = rows.some(r => !r.ok || r.untrusted) || pages.some(p => p.error);
+  return { rows, summary: { ...(look ? { pages: pages.map(({ url, file, error, untrusted }) => ({ url, file, error, untrusted })) } : {}), usd: usage.usd, seconds: (Date.now() - start) / 1000 }, exitCode: rows.every(r => r.ok) ? 0 : 1 };
 }
