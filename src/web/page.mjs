@@ -2,8 +2,8 @@ import { checkedURL, fullName } from './fetch.mjs';
 import { sleep } from './chrome.mjs';
 
 const risky = /\b(send(?:s|ing)?|post(?:ing)?|publish(?:es|ing)?|repl(?:y|ies)|buys?|purchases?|pays?|order|checks?[\s-]?out|book|deletes?|removes?|submits?|subscribes?|unsubscribes?|signs?[\s-]?up|signs?[\s-]?in|logs?[\s-]?in|confirms?|transfers?|invites?|uploads?|donat(?:e|es|ing|ion)|reserve|invest|withdraw|pledge|tip|bid|authori[sz]es?)\b/i;
-// A box, option or tab is usually a filter; these words mean more than a filter.
-const riskyChoice = /\b(send|publish|buy|purchase|pay|delete|remove|subscribe|unsubscribe|transfer|confirm|donate|withdraw|authori[sz]e)\b/i;
+// A box, option or tab is usually a filter ("Order by", "Book", "Post"); these words mean an action there too.
+const riskyChoice = /\b(send(?:s|ing)?|publish(?:es|ing)?|buys?|purchases?|pay(?:s|ing)?|deletes?|removes?|submits?|subscribes?|unsubscribes?|signs?[\s-]?up|signs?[\s-]?in|logs?[\s-]?in|checks?[\s-]?out|confirms?|transfers?|invites?|uploads?|donat(?:e|es|ing|ion)|reserve|invest|withdraw|pledge|authori[sz]es?|(?:book|order|post|reply|bid|tip)\s+(?:now|this|it|today|a|an|my)|(?:place|make|send)\s+(?:an?\s+|my\s+|the\s+|your\s+)?(?:order|bid|booking|post|reply))\b/i;
 export function guard(control, verb, ok = [], option = '') {
   const allowed = !!control.label && ok.includes(control.label);
   if (control.sensitive) return 'ASK: a password or card field';
@@ -14,6 +14,7 @@ export function guard(control, verb, ok = [], option = '') {
   const risk = verb === 'click' && !control.choice && (risky.test(label) || sends && (control.submit || !label));
   return risk && !allowed ? `ASK: click "${control.label || 'a control with no name'}"` : '';
 }
+const decoded = path => { try { return decodeURIComponent(path); } catch { return path; } };
 const lookupFailed = e => /^(ENOTFOUND|EAI_AGAIN|ENODATA|ESERVFAIL|ETIMEOUT)$/.test(e.code || '') || /DNS lookup timed out/.test(e.message);
 function address(text) {
   const value = text.trim();
@@ -48,8 +49,8 @@ function installDriver(fullName) {
     // A form field named "elements" or "querySelector" hides the form's own; ask the prototypes.
     const form = e.form || e.closest('form'), find = s => Element.prototype.querySelector.call(form, s);
     const fields = form ? [...Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, 'elements').get.call(form)] : [];
-    const search = !!(e.type === 'search' || e.getAttribute('role') === 'searchbox' || form && (Element.prototype.getAttribute.call(form, 'role') === 'search' || find('input[type=search],[role=searchbox],[name=q],[name=query],[name=search],[name=s]')));
-    return { label: w.label(e), clickable: e.matches('a[href],button,input[type=submit],input[type=button],[role=button],[role=link]'), type: e.type || '', sensitive: e.type === 'password' || /(?:^|\s)(?:cc-|(?:current|new)-password|one-time-code)/.test(e.autocomplete || '') || /pass.?word|passwd|\bpwd\b|passcode|card.?number|cardholder|security.?code|cvv|cvc|credit.?card/i.test([e.name, e.id, e.placeholder, w.label(e)].join(' ')), contact: !!form && !!find('textarea,input[type=email],input[type=tel],input[type=password]'), filled: fields.some(f => f.tagName === 'TEXTAREA' || f.tagName === 'INPUT' && !/^(hidden|submit|image|button|reset|checkbox|radio|range|color)$/.test(f.type)), search, submit: /^(submit|image)$/.test(e.type), choice: /^(checkbox|radio)$/.test(e.type) || e.tagName === 'SELECT' || /^(switch|checkbox|radio|option|tab)$/.test(e.getAttribute('role')) };
+    const search = !!(e.type === 'search' || e.getAttribute('role') === 'searchbox' || form && (Element.prototype.getAttribute.call(form, 'role') === 'search' || find('input[type=search],[role=searchbox],[name=q],[name=query],[name=search],[name=s],[name=term],[name=keyword],[name=keywords],[name=lookup]')));
+    return { label: w.label(e), clickable: e.matches('a[href],button,input[type=submit],input[type=button],[role=button],[role=link]'), type: e.type || '', sensitive: e.type === 'password' || /(?:^|\s)(?:cc-|(?:current|new)-password|one-time-code)/.test(e.autocomplete || '') || /pass.?word|passwd|\bpwd\b|passcode|card.?number|cardholder|security.?code|cvv|cvc|credit.?card|\botp\b|one.?time.?code|verification.?code/i.test([e.name, e.id, e.placeholder, w.label(e)].join(' ')), contact: !!form && !!find('textarea,input[type=email],input[type=tel],input[type=password]'), filled: fields.some(f => f.tagName === 'TEXTAREA' || f.tagName === 'INPUT' && !/^(hidden|submit|image|button|reset|checkbox|radio|range|color)$/.test(f.type)), search, submit: /^(submit|image)$/.test(e.type), choice: /^(checkbox|radio)$/.test(e.type) || e.tagName === 'SELECT' || /^(switch|checkbox|radio|option|tab)$/.test(e.getAttribute('role')) };
   };
   // A model may add words after the number it means: "114 a next:" -> "114", unless that is a control's own name.
   w.number = t => { const n = t.match(/^\d+/)[0]; return w.items[+n] && !w.items.some(e => w.label(e).toLowerCase() === t.toLowerCase()) ? n : ''; };
@@ -121,7 +122,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
       } else if (!/^(about:|data:|blob:)$/.test(url.protocol)) throw new Error('Private protocol refused.');
       // Backstop, however the page started it: after typing, a form post waits for approval, and so does an address that carries the text. Searches may use the address.
       if (event.resourceType === 'Document' && event.request.method && typed.length && !(current.label && ok.includes(current.label))) {
-        const carried = [...url.searchParams].flat().map(v => v.trim().toLowerCase());
+        const carried = [...[...url.searchParams].flat(), ...decoded(url.pathname).split('/'), decoded(url.pathname)].map(v => v.trim().toLowerCase());
         const carries = t => !t.search && carried.some(v => v === t.text || t.text.length > 3 && v.includes(t.text));
         if (event.request.method !== 'GET' || typed.some(carries)) { held = `ASK: ${current.say || 'send the form'}`; throw new Error('Held for approval.'); }
       }
@@ -196,7 +197,7 @@ export async function createPage(cdp, { ownOrigin, ok = [], env = process.env, l
     if (verb === 'click' && !control.choice && !control.search && (risky.test(control.label) || (control.contact || control.filled) && control.submit)) sent = true;
     if (verb === 'select') return run(`(e => { if (!__lbu.same(e, ${was})) return 'the control changed; look again'; const n = ${JSON.stringify(text)}.trim().toLowerCase(); const o = [...(e.options || [])].find(o => o.text.trim().toLowerCase() === n || o.value.toLowerCase() === n); if (!o) return 'no such option'; e.value = o.value; for (const type of ['input', 'change']) e.dispatchEvent(new Event(type, {bubbles:true})); return ''; })(__lbu.held)`);
     if (verb === 'type') {
-      if (text.trim()) typed.push({ text: text.trim().toLowerCase(), search: control.search || /\b(search|find|filter|query|keywords?)\b/i.test(control.label) });
+      if (text.trim()) typed.push({ text: text.trim().toLowerCase(), search: control.search || /\b(search|find|filter|query|keywords?|look[\s-]?up)\b/i.test(control.label) });
       return await run(`__lbu.type(__lbu.held, ${was}, ${JSON.stringify(text)})`) || '';
     }
     // The page can react to the pointer arriving, so the control is checked again before the press.

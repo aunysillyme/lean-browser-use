@@ -226,6 +226,8 @@ test('Enter on a Send control and common sign-in labels require approval', async
   assert.match((await page.batch([action('key', '', 'Enter')])).note, /^ASK:/);
   assert.equal(cdp.calls.filter(([method]) => method.startsWith('Input.')).length, 0);
   for (const label of ['Search books', 'Orders', 'Latest posts']) assert.equal(guard(control({ label }), 'click'), '');
+  for (const label of ['Order by', 'Book', 'Post type', 'Newest orders', 'Tips']) assert.equal(guard(control({ label, choice: true }), 'click'), '', label);
+  for (const label of ['Book now', 'Place order', 'Order now', 'Sign up', 'Log in', 'Check out', 'Submit', 'Upload', 'Invite', 'Post reply now', 'Send']) { assert.match(guard(control({ label, choice: true }), 'click'), /^ASK:/, label); assert.match(guard(control({ label: 'Plan' }), 'select', [], label), /^ASK:/, label); }
   for (const label of ['Book now', 'Place order', 'Post', 'Sign-in', 'Log-in', 'Checks out', 'Purchase']) assert.match(guard(control({ label }), 'click'), /^ASK:/);
 });
 test('a refused tracker keeps the task going; a refused main page ends it', async () => {
@@ -295,6 +297,10 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
     '/reveal': '<button id="n" onclick="document.title+=`next`" style="position:absolute;left:0;top:0;width:200px;height:60px">Next</button><button id="b" onclick="document.title+=`bought`" style="display:none;position:absolute;left:0;top:0;width:200px;height:60px">Buy</button><script>n.onmouseover=()=>{b.style.display="block"}</script>',
     '/short': '<p><a href="/done" title="The Road to Little Dribbling &amp; More">The Road to ...</a> $5</p>',
     '/window': '<button onclick="window.open(`/done`)">Next</button>',
+    '/book': '<form method="post" action="/sent"><select aria-label="Plan" onchange="this.form.submit()"><option>-</option><option>Book now</option></select></form>',
+    '/path': '<input aria-label="Amount" oninput="location.href=`/sent/`+encodeURIComponent(this.value)">',
+    '/lookup': '<form action="/found"><input name="term" aria-label="Lookup"><button>Go</button></form>',
+    '/otp': '<input name="otp" aria-label="Code">',
     '/filter': '<form method="post" action="/sent"><select name="tag" aria-label="Tag"><option>-</option><option>world</option></select><button>Go</button></form>'
   };
   const server = http.createServer((req, res) => { if (req.method === 'POST') posts.push(new URL(req.headers.referer).pathname); else if (req.url.startsWith('/sent')) posts.push(req.url); res.setHeader('Content-Type', 'text/html'); res.end(pages[req.url] || '<p>done</p>'); });
@@ -310,6 +316,8 @@ test('real browser: a hostile page cannot send, redirect typing or swap a contro
   assert.match((await visit('/dot', [amount])).note, /^ASK:/); assert.match((await visit('/upper', [amount])).note, /^ASK:/); await visit('/tab', [amount]);
   assert.match((await visit('/get', [action('type', 'Note', 'hunter2'), action('select', 'Tag', 'world')])).note, /^ASK:/); assert.deepEqual(posts, []);
   assert.equal((await visit('/find', [action('type', 'Query', 'blue books'), action('click', 'Go')])).url, `${origin}/found?q=blue+books`);
+  assert.match((await visit('/book', [action('select', 'Plan', 'Book now')])).note, /^ASK:/); assert.match((await visit('/path', [action('type', 'Amount', 'secreto')])).note, /^ASK:/); assert.match((await visit('/otp', [action('type', 'Code', '1234')])).note, /^ASK:/); assert.deepEqual(posts, []);
+  assert.equal((await visit('/lookup', [action('type', 'Lookup', 'hello world'), action('click', 'Go')])).url, `${origin}/found?term=hello+world`);
   assert.equal((await visit('/nested', [action('click', 'Next')])).title, 'outer'); assert.equal((await visit('/reveal', [action('click', 'Next')])).title, 'next');
   assert.match((await visit('/short', [])).text, /The Road to Little Dribbling & More \$5/);
   const swap = await visit('/swap', [action('click', 'Next')]); assert.equal(swap.note, ''); assert.ok(swap.controls.some(c => c.endsWith('Next')) && !swap.controls.some(c => c.includes('Buy now')));

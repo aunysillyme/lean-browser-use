@@ -14,7 +14,7 @@ Measured on 2026-12-26 with Claude Code 2.1.336 and Claude Sonnet 5.6, on a clea
 
 Values are medians. Every answer was right on both sides, and 0.2.0 cost less in 11 of the 12 paired runs. In the other, answers failed their proof check, the backup model and Claude looked again, and the run cost $0.133 against $0.083.
 
-- **Fresh** tasks were written after tuning ended. A first pass measured 50% less cost. Safety fixes followed, so all three sets were measured again; the tables show those runs, and the README uses this set. One fix came after them: it stops a hostile page from stalling the reader and leaves ordinary pages reading the same.
+- **Fresh** tasks were written after tuning ended. A first pass measured 50% less cost. Safety fixes followed, so all three sets were measured again; the tables show those runs, and the README uses this set. Two safety changes came after them: hostile pages can no longer stall the reader, and `click` asks in more cases before a menu, box or page address sends something.
 - **Second** and **tuned** tasks were seen while the commands were being built, then run again with those fixes in.
 
 Each set holds four public tasks: one question across three pages, and three that need clicking, searching or choosing. The plain side is Claude Code driving a browser through [Playwright MCP](https://github.com/microsoft/playwright-mcp) 0.0.88. The other side is the same prompt with this package. Every run starts from an empty Claude Code config, and the sides alternate on one machine.
