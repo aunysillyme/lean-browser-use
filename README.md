@@ -5,7 +5,19 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Node](https://img.shields.io/badge/Node-supported-green)](package.json)
 
-**Cut browser use cost 3% to 25% (about 14% across two runs) in Claude Code: run page work in a fresh runner, send it in bulk, and see your own saving.**
+**Cut browser use cost 24% to 49% in Claude Code: ask and click on public pages, run the rest in a fresh runner, and see your own saving.**
+
+| New public web tasks | Plain browser | 0.2.0 | Change |
+| --- | --- | --- | --- |
+| Cost, helper included | $0.107 | $0.055 | 49% less |
+| Claude tokens | 163K | 59K | 64% less |
+| Time | 28.7 s | 20.0 s | 30% less |
+| Right answers | 24/24 | 24/24 | Same |
+
+![Terminal recording: the saved benchmark prints six runs a side, then medians of $0.107 against $0.055, 163K against 59K Claude tokens and 28.7 against 20.0 seconds](docs/proof.gif)
+
+Medians of six runs a side on four tasks, using `ask` and `click` with an OpenAI and a Gemini key.
+Two other task sets cost 24% and 39% less, and 0.2.0 was cheaper in 11 of 12 paired runs: [how it was measured](docs/benchmark.md#ask-and-click-against-a-plain-browser).
 
 For Claude Code users who run browser work in their sessions.
 You get a skill, a runner agent (a fresh subagent that does the browser work), three hooks and a token meter (the `measure` command that counts tokens per step).
@@ -14,7 +26,7 @@ Next: start a fresh Claude Code session and ask it to use the `lean-browser-use`
 Bulk means many steps and reads sent in one call; a packet is the brief that carries those steps.
 A guard is a small hook that blocks a wasteful or unsafe step.
 
-In two measured runs the same browser task cost 3% and 25% less than in a plain session, about 14% less together (list API prices).
+With no key, the skill uses the runner agent. In two measured runs the same browser task cost 3% and 25% less than in a plain session, about 14% less together (list API prices).
 A browser step re-reads about 3x fewer tokens in the runner; the whole run reads a few percent more tokens, but the runner uses a cheaper model, so the bill falls: [see the benchmark](docs/benchmark.md).
 
 ```sh
@@ -23,14 +35,14 @@ npx lean-browser-use
 
 `npx` runs the package without a permanent install.
 
-![lean-browser-use: about 25 percent cheaper browser use, two measured runs, why the bill falls and the measure command](docs/trailer.gif)
-
 Undo it with `npx lean-browser-use --uninstall`. Preview the install with `npx lean-browser-use --dry`.
 
 ## What it does
 
 | Part | What you get |
 | --- | --- |
+| Ask | Answers from public pages, with quotes checked against the page text. |
+| Click | Public page tasks in a separate empty browser that stops before it sends, buys or signs in. |
 | Method skill | A route table for public pages, repeated reads, forms, and logged-in work. |
 | Subagent runner | Browser execution in a fresh context, with named fields and an evidence handoff. |
 | Packet briefs | Paste-ready scope, code, permissions, stop conditions, and cleanup checks. |
@@ -47,6 +59,8 @@ The installer manages the package files and hooks in your Claude config, works o
 
 ## What it saves
 
+The runner agent, measured on an earlier version:
+
 | Measurement | Plain session | Skill and runner | Change / token ratio |
 | --- | --- | --- | --- |
 | Run 1 cost | $0.5975 | $0.5787 | -3.15% |
@@ -57,6 +71,18 @@ The installer manages the package files and hooks in your Claude config, works o
 
 Savings vary with model, task and session size; measure your own transcripts.
 Read [the benchmark and how to reproduce it](docs/benchmark.md), then measure your own transcripts.
+
+## Ask and click
+
+```sh
+npx lean-browser-use ask https://example.com -q "What is this domain for?"
+npx lean-browser-use click "On https://books.toscrape.com give the price of the cheapest Travel book."
+```
+
+A small helper model does the page work and Claude gets a short, checked answer.
+Set `OPENAI_API_KEY` or `GEMINI_API_KEY` first. That company receives the page text and bills you for the calls.
+With no key, the skill uses the runner agent. Logged-in pages always do.
+Read [ask and click](docs/ask-and-click.md) for approvals, privacy and saved files.
 
 ## After you install
 
@@ -91,7 +117,7 @@ Your normal Chrome windows, your profile and any process without a lease are nev
 | [model-orchestrator](https://github.com/aunysillyme/model-orchestrator) | Model router for AI coding agents: routes routine work to cheaper models with routing rules, 8 subagents, hooks and a CLI runner |
 | [repo-build-skill](https://github.com/aunysillyme/repo-build-skill) | Skill pack that teaches your AI to build, release and launch a GitHub repo: stack pick, README, AGENTS.md, llms.txt, repo SEO and AEO, trusted publishing. |
 | [website-build-skill](https://github.com/aunysillyme/website-build-skill) | A skill pack that turns your AI into an expert website builder: current research, design, code, accessibility, speed, SEO and security, alone or as a team. |
-| **lean-browser-use** | Cut Claude Code browser use cost 3% to 25% (about 14% in 2 runs): fresh runner subagent, bulk reads, 3 guards and a token meter. One npx command. |
+| **lean-browser-use** | Cut Claude Code browser use cost 24% to 49% with OpenAI and Gemini keys: checked page answers, safe clicks, fresh runner and token meter. One npx command. |
 | [lean-computer-use](https://github.com/aunysillyme/lean-computer-use) | Background Mac computer control for AI agents: desk tools, a fresh runner subagent, retry guards and a transcript token meter, installed with one command |
 | [decompose](https://github.com/aunysillyme-dev/aunx-decompose) | Task planner and wave checker for AI coding agents: splits prompts into checkable units and parallel waves, rejecting cycles and overlapping writes |
 | [aunx-skills](https://github.com/aunysillyme-dev/aunx-skills) | Ten standalone agent skills for Claude Code, Codex, Cursor and Gemini CLI: full output keeper, number guard, docs fetch ladder, rename sweep and more |
@@ -148,6 +174,7 @@ Use `--claude-dir` to target the same directory as the install; follow printed m
 ## Read next
 
 - [Install and manage](docs/install.md): every flag, target path, health check, and removal behavior.
+- [Ask and click](docs/ask-and-click.md): keys, privacy, approvals and results.
 - [How the method works](docs/how-it-works.md): prepare, route, batch, verify, and clean up.
 - [Guards](docs/guards.md): selection, retry bounds, batching, and fail-open checks.
 - [Cleanup](docs/cleanup.md): leases, the cleanup command, hooks, and what is never touched.

@@ -2,6 +2,10 @@
 
 Every agent step re-reads the whole conversation, so the cost of a browser step is dominated by the size of the session that takes it. Two moves cut it: (1) the main session never drives the browser, a fresh small context does (a "subagent runner", or optionally a "cheap helper": any lower-cost way to run a job outside the paid session); (2) everything goes in bulk so there are fewer steps (the packet principle). A user with no cheap helper keeps most of the saving by sending those jobs to a subagent runner on a fast model.
 
+## Public pages: ask and click
+
+With an OpenAI or Gemini key set, public page work leaves the session entirely. [`ask` and `click`](ask-and-click.md) read and operate pages in a separate empty browser, and Claude receives only a short answer with its proof. The packet steps below cover logged-in pages, and all browser work when no key is set.
+
 ## Prepare the packet
 
 Main records the user's ask, requested fields, eligible URLs, permissions, observable success checks, and evidence destination. Draft form values offline. Read documentation before the first click. Supply the exact extraction code or action batch so the runner spends its context on execution.

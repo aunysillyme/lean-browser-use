@@ -43,7 +43,7 @@ Vercel runs the two sequentially. A failure stops that build.
 ## Dependencies
 
 The website has no dependencies. Its empty package stub matches the sibling and uses
-Node.js as declared in `website/package.json`. The package itself requires Node.js >=20
+Node.js as declared in `website/package.json`. The package itself requires Node.js >=22
 and Claude Code. Git supplies the source commit when `VERCEL_GIT_COMMIT_SHA` is absent.
 No supported operating system is stated in the package README or documentation, so the
 SoftwareApplication schema omits `operatingSystem`.

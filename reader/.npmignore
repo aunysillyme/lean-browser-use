@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .venv/
 state/
+test_*.py
+reader_test_*.py
+testdata/

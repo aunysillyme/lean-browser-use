@@ -200,7 +200,7 @@ function docsBody(root, page, facts) {
     markdown = read(root, source);
     if (source === 'docs/measure.md') markdown = markdown.replace(/\nOutput from the synthetic fixtures[^]*?```text[^]*?```\n/, '\n');
     if (source === 'README.md' && page.route === '/docs/commands/') markdown = ['After you install', 'Measure your own saving', 'Uninstall'].map(heading => section(markdown, heading)).join('\n\n');
-    if (source === 'docs/benchmark.md') markdown = ['Reproduce a paired comparison', 'How far to trust it'].map(heading => section(markdown, heading)).join('\n\n');
+    if (source === 'docs/benchmark.md') markdown = ['Ask and click against a plain browser', 'Reproduce a paired comparison', 'How far to trust it'].map(heading => section(markdown, heading)).join('\n\n');
     if (source === 'README.md') markdown = markdown.replace(/\nIn two measured runs[^]*?(?=\n```)/, '\n').replace(/\n## What it saves\n[^]*?(?=\n## )/, '\n');
     chunks.push(`<section class="source-section"><p class="source-note">${escape(content.sourceLabel)} <a href="${repository}/blob/main/${escape(source)}">${escape(source)}</a></p>\n${renderMarkdown(markdown, { source, ids })}</section>`);
   }

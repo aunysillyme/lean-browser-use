@@ -1,11 +1,11 @@
 {
   "name": "lean-browser-use",
-  "version": "0.1.5",
-  "description": "Cut Claude Code browser use cost 3% to 25% (about 14% in 2 runs): fresh runner subagent, bulk reads, 3 guards and a token meter. One npx command.",
+  "version": "0.2.0",
+  "description": "Cut Claude Code browser use cost 24% to 49% with OpenAI and Gemini keys: checked page answers, safe clicks, fresh runner and token meter. One npx command.",
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "bin": {
     "lean-browser-use": "bin/lean-browser-use.mjs"
@@ -22,6 +22,8 @@
     "proof",
     "docs",
     "!docs/trailer.gif",
+    "!docs/proof.gif",
+    "!proof/proof.cast",
     "README.md",
     "LICENSE",
     "CHANGELOG.md",

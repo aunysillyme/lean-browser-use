@@ -28,7 +28,11 @@ A step belongs to the runner group when any of its lines has `isSidechain` set t
 | Total | Sum of input-context tokens across browser steps. |
 | `reread_share` | Cache-read plus cache-creation tokens divided by total input-context tokens. |
 | `ratio` | Main median divided by runner median, reported when each has at least 3 steps. |
-| `skipped_lines` | Transcript lines the meter could not read. |
+| `skipped_lines` | Malformed transcript or helper log lines, plus unreadable files. |
+
+`helper` totals calls, input tokens, output tokens and logged USD by model from `~/.cache/lean-browser-use/helper-usage.jsonl`. `LBU_CACHE_DIR` selects the log directory, and `--since` filters calls by their `at` timestamp.
+
+`whole_run` counts every distinct assistant message, including work outside browser steps. It sums input, cache writes and cache reads as `context_total` and reports output separately, with a per-model breakdown in JSON.
 
 The default output is a short table for main and runner, followed by summary information. With an empty transcript tree it prints `no browser steps found` and exits 0. Generate a real example from the synthetic fixtures with:
 
@@ -36,7 +40,7 @@ The default output is a short table for main and runner, followed by summary inf
 node bin/lean-browser-use.mjs measure --dir test/fixtures/transcripts
 ```
 
-Output from the synthetic fixtures, not a token-saving claim:
+Output from the synthetic fixtures with an empty helper log:
 
 ```text
 group   steps   median   p90   total   reread_share
@@ -44,9 +48,11 @@ main    3       400      600   1200    0.5000
 runner  3       200      300   600     0.5000
 ratio   2
 skipped_lines   1
+helper   calls=0   input=0   output=0   usd=0
+whole_run   calls=7   context_total=2797   output=6993
 ```
 
-This is a context-volume comparison, not a currency bill. Cached tokens can have different pricing. Different jobs, model behavior, and transcript coverage also affect the result. Compare similar work and keep the counts beside the ratio. The meter prints counts and token values, never message text or tool inputs, and makes no network calls.
+The browser table compares context volume. Cached tokens can have different pricing. Different jobs, model behavior, and transcript coverage also affect the result. Compare similar work and keep the counts beside the ratio. The meter reads local usage records and omits message text and tool inputs.
 
 ## Package measurements
 

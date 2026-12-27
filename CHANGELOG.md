@@ -4,6 +4,26 @@ All notable changes to this project are documented here, following [Keep a Chang
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+### Added
+
+- `ask` answers questions about public pages, with quotes checked against the page text.
+- `click` does public page tasks in a separate empty browser and stops before it sends, buys, deletes or signs in.
+- Both use your own OpenAI or Gemini key. With no key, the skill uses the runner agent as before.
+- `measure` reports helper model cost and whole-run totals.
+- On new public tasks, `ask` and `click` cost 49% less than a plain browser and used 64% fewer Claude tokens. Two other sets cost 24% and 39% less.
+- `scripts/bench.mjs` compares the package with a plain browser on the same tasks.
+
+### Changed
+
+- Node 22 or newer is required.
+- The headline is the measured 24% to 49% cost saving of `ask` and `click`. The runner agent keeps its earlier 3% and 25% figures.
+- The README and site show the 0.2.0 benchmark recording in place of the earlier trailer.
+- The skill is one short routing table.
+- Test files are no longer in the npm download.
+- This release includes everything listed under 0.1.5, which was not published to npm.
+
 ## [0.1.5] - 2026-11-29
 
 ### Fixed
@@ -88,6 +108,7 @@ All notable changes to this project are documented here, following [Keep a Chang
 - Optional compile-once page reader and SearXNG companion.
 - Offline checks, package measurements, provenance, and contribution guides.
 
+[0.2.0]: https://github.com/aunysillyme/lean-browser-use/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/aunysillyme/lean-browser-use/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/aunysillyme/lean-browser-use/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/aunysillyme/lean-browser-use/compare/v0.1.2...v0.1.3

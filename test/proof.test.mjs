@@ -12,15 +12,33 @@ test('proof rows measure this package and carry dates and commands', t => {
   assert.equal(proof.version, 1);
   for (const id of ['runtime_dependencies', 'tests_passing', 'guard_rules', 'guard_ms_median', 'install_ms', 'tarball_bytes', 'tarball_files']) assert.ok(proof.rows.some(r => r.id === id), id);
   for (const row of proof.rows) {
-    const benchmark = row.id.startsWith('paired_');
+    const web = row.id.startsWith('web_'), benchmark = web || row.id.startsWith('paired_');
     assert.deepEqual(Object.keys(row), ['id', 'claim', 'value', 'unit', 'measured', ...(benchmark ? [] : ['expires']), 'how']);
-    assert.equal(row.measured, benchmark ? '2026-10-25' : '2026-11-28');
-    if (benchmark) assert.equal(row.how, 'see docs/benchmark.md');
-    else { assert.equal(row.expires, '2027-02-28'); assert.ok(!/saving|ratio/i.test(row.claim)); }
+    assert.equal(row.measured, benchmark && !web ? '2026-10-25' : '2026-12-26');
+    if (benchmark) assert.equal(row.how, web ? 'node scripts/show-bench.mjs' : 'see docs/benchmark.md');
+    else { assert.equal(row.expires, '2027-03-26'); assert.ok(!/saving|ratio/i.test(row.claim)); }
     assert.ok(row.claim.length); assert.ok(row.how.length);
   }
   const times = proof.rows.find(r => r.id === 'guard_ms_median').value;
   for (const name of ['pick-guard', 'retry-guard', 'batch-nudge']) assert.ok(Number.isFinite(times[name]) && times[name] >= 0);
+});
+
+test('ask and click rows follow from every saved run', () => {
+  const { sets } = JSON.parse(fs.readFileSync(path.join(root, 'proof/web-benchmark.json'), 'utf8'));
+  const rows = JSON.parse(fs.readFileSync(path.join(root, 'proof/results.json'), 'utf8')).rows, value = id => rows.find(r => r.id === `web_${id}`)?.value;
+  const median = list => { const s = [...list].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const of = (set, arm, key) => median(set.rows.filter(r => r.arm === arm).map(r => r[key]));
+  const less = (set, key) => Math.round(100 * (1 - of(set, 'lean', key) / of(set, 'browser', key)));
+  for (const key of ['total_usd', 'claude_tokens', 'seconds']) {
+    assert.ok(Math.abs(value(`${key}_plain`) - of(sets.fresh, 'browser', key)) < 1e-5, key);
+    assert.ok(Math.abs(value(`${key}_package`) - of(sets.fresh, 'lean', key)) < 1e-5, key);
+    assert.equal(value(`${key}_saving`), less(sets.fresh, key));
+  }
+  for (const name of ['second', 'tuned']) assert.equal(value(`${name}_saving`), less(sets[name], 'total_usd'));
+  const pairs = Object.values(sets).flatMap(set => set.rows.filter(r => r.arm === 'lean').map(r => [r, set.rows.find(p => p.arm === 'browser' && p.run === r.run)]));
+  assert.equal(value('pairs'), pairs.length);
+  assert.equal(value('pairs_cheaper'), pairs.filter(([lean, plain]) => lean.total_usd < plain.total_usd).length);
+  assert.ok(Object.values(sets).every(set => set.rows.every(r => r.right === r.of)));
 });
 
 test('paired benchmark rows match the saved run, whole-run totals and derived estimates', () => {

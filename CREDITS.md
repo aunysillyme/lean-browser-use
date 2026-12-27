@@ -12,6 +12,7 @@ This package builds on public tools and techniques. Credits describe contributio
 | [rtk](https://github.com/rtk-ai/rtk) | Apache-2.0 | Shell-output compression, called aun-squeeze in the optional practice. |
 | [fetchapi.co](https://fetchapi.co) | Idea credit; no upstream code copied | The idea of compiling a page extractor once and running later reads as code. This reader reimplements the idea from scratch. |
 | [Anthropic's Claude in Chrome](https://claude.com/chrome) | Anthropic service terms; proprietary integration | Browser access to the profile the user selects, including logged-in pages. |
+| [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Apache-2.0 | The plain browser in the ask and click benchmark; not shipped or required. |
 | [Keep a Changelog](https://keepachangelog.com) | MIT | Changelog structure. |
 | [Contributor Covenant](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) | CC-BY-4.0 | Conduct guidance linked from this repository. |
 

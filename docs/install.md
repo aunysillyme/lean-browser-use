@@ -1,6 +1,6 @@
 # Install and manage
 
-Use Node 20 or newer. From a terminal:
+Use Node 22 or newer. From a terminal:
 
 ```sh
 npx lean-browser-use
@@ -46,7 +46,7 @@ Here `<cfg>` means the selected config directory.
 | `<cfg>/settings.json` | Merged hook registrations, preserving other settings and hooks. |
 | `<cfg>/settings.json.lean-browser-use.bak` | Backup of existing settings, written only if the backup is absent. |
 
-Repeated installs avoid duplicate registrations. The installer substitutes real hook paths into the registration template. It never installs third-party tools, runs a vendor login, contacts the network, or prints secrets. Optional tool installation belongs to the user; see [reader](reader.md) and [search](search.md).
+Repeated installs avoid duplicate registrations. The installer substitutes real hook paths into the registration template. It never installs third-party tools, runs a vendor login, contacts the network, or prints secrets. Optional tool installation belongs to the user; see [reader](reader.md) and [search](search.md). To use the `ask` and `click` commands, [set a key](ask-and-click.md#set-a-key).
 
 ## Activate and inspect
 
@@ -77,3 +77,4 @@ Uninstall compares each file with its install-time hash. It removes matching fil
 | 1 | A check failed. |
 | 2 | Usage error or refused target; a missing uninstall manifest names its path. |
 | 3 | Uninstall preserved edited files. |
+| 4 | `ask` or `click` has no key, or no page could be read. |

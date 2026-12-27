@@ -122,7 +122,7 @@ function modePolicy(dir, live) {
     assert.ok(sections.length);
     for (const section of sections) assert.match(section, /\[[^\]]+\]\(https:\/\//);
     assert.ok(llms.indexOf(origin + '/docs/overview/') < llms.indexOf('https://github.com/'));
-    assert.ok(read(dir, 'llms-full.txt').includes('Cut browser use cost 3% to 25% (about 14% across two runs).'));
+    assert.ok(read(dir, 'llms-full.txt').includes('Cut browser use cost 24% to 49%.'));
     assert.ok(read(dir, 'llms-full.txt').includes('How'));
   } else {
     assert.match(read(dir, 'robots.txt'), /^Disallow: \/$/m);
@@ -285,24 +285,24 @@ test('RED hero has approved headline and visible keywords, with the prohibited h
     const hero = value.match(/<section\b[^>]*class="[^"]*hero[^]*?<\/section>/)?.[0] || '';
     for (const phrase of ['browser use', 'Claude Code', 'tokens', 'subagent', 'fresh context']) assert.ok(text(hero).includes(phrase), phrase);
     for (const heading of value.matchAll(/<h[1-6]\b[^>]*>([^]*?)<\/h[1-6]>/g)) assert.doesNotMatch(text(heading[1]), /your agent keeps working/i);
-    assert.match(text(hero), /Cut browser use cost 3% to 25% \(about 14% across two runs\)\. A fresh runner, bulk reads, three guards\./);
+    assert.match(text(hero), /Cut browser use cost 24% to 49%\. A fresh runner, bulk reads, three guards\./);
   };
-  assert.throws(() => check(html.replace('Cut browser use cost 3% to 25% (about 14% across two runs).', 'Your agent keeps working')));
+  assert.throws(() => check(html.replace('Cut browser use cost 24% to 49%.', 'Your agent keeps working')));
   check(html);
 });
 
 test('RED unverified release stays pending and a verified local release shows its version', t => {
   const dir = fixture(t);
   rmSync(join(dir, 'website/release.json'), { force: true });
-  const pending = value => assert.match(text(value), /v0\.1\.5 not released yet/);
+  const pending = value => assert.match(text(value), /v0\.2\.0 not released yet/);
   const initial = read(built(dir), 'index.html');
   assert.throws(() => pending(initial.replace('not released yet', 'released')));
   pending(initial);
-  write(dir, 'website/release.json', JSON.stringify({ version: '0.1.5', verified: false }));
+  write(dir, 'website/release.json', JSON.stringify({ version: '0.2.0', verified: false }));
   pending(read(built(dir, { out: 'unverified' }), 'index.html'));
-  write(dir, 'website/release.json', JSON.stringify({ version: '0.1.5', verified: true }));
+  write(dir, 'website/release.json', JSON.stringify({ version: '0.2.0', verified: true }));
   const verified = text(read(built(dir, { out: 'verified' }), 'index.html'));
-  assert.ok(verified.includes('0.1.5'));
+  assert.ok(verified.includes('0.2.0'));
   assert.ok(!verified.includes('not released yet'));
 });
 

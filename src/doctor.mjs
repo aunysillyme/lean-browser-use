@@ -10,7 +10,7 @@ export function doctor(options = {}) {
   const cfg = configDir(options);
   const checks = [];
   const add = (id, status, detail) => checks.push({ id, status, detail });
-  add('node', Number(process.versions.node.split('.')[0]) >= 20 ? 'ok' : 'error', `Node ${process.versions.node}; needs >=20`);
+  add('node', Number(process.versions.node.split('.')[0]) >= 22 ? 'ok' : 'error', `Node ${process.versions.node}; needs >=22`);
   let manifest;
   try { manifest = loadManifest(cfg); add('manifest', 'ok', 'Manifest readable.'); }
   catch (e) { add('manifest', 'error', e.message); }

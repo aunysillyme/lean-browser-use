@@ -8,8 +8,8 @@ import { walk, captured } from '../src/util.mjs';
 
 test('package metadata and zero dependencies', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.name, 'lean-browser-use'); assert.equal(pkg.version, '0.1.5'); assert.equal(pkg.type, 'module'); assert.equal(pkg.license, 'MIT'); assert.equal(pkg.engines.node, '>=20');
-  assert.equal(pkg.description, 'Cut Claude Code browser use cost 3% to 25% (about 14% in 2 runs): fresh runner subagent, bulk reads, 3 guards and a token meter. One npx command.');
+  assert.equal(pkg.name, 'lean-browser-use'); assert.equal(pkg.version, '0.2.0'); assert.equal(pkg.type, 'module'); assert.equal(pkg.license, 'MIT'); assert.equal(pkg.engines.node, '>=22');
+  assert.equal(pkg.description, 'Cut Claude Code browser use cost 24% to 49% with OpenAI and Gemini keys: checked page answers, safe clicks, fresh runner and token meter. One npx command.');
   assert.deepEqual(pkg.bugs, { url: 'https://github.com/aunysillyme/lean-browser-use/issues' });
   assert.ok(pkg.description.length <= 160);
   assert.equal(pkg.dependencies, undefined); assert.equal(pkg.devDependencies, undefined);

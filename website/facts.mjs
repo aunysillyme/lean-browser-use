@@ -128,7 +128,7 @@ export function buildJsonLd(facts, { live = false } = {}) {
   return {
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', '@id': `${site}#software`,
     name: facts.name, description: facts.description, applicationCategory: 'DeveloperApplication',
-    softwareRequirements: 'Node.js >=20 and Claude Code', softwareVersion: facts.version,
+    softwareRequirements: 'Node.js >=22 and Claude Code', softwareVersion: facts.version,
     license: 'https://spdx.org/licenses/MIT.html', isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, url: site,
     author: buildPersonJsonLd({ live }),
@@ -150,7 +150,7 @@ export function validateTools(root, tools) {
   const ids = new Set();
   const vocabulary = [...json(root, 'package.json').keywords, 'browser use', 'Claude Code', 'subagent', 'tokens', 'claude-in-chrome', 'hooks', 'transcript', 'web scraping'];
   const questions = section(read(root, 'README.md'), 'Common questions').split('\n').filter(line => line.startsWith('### ')).map(line => line.slice(4).toLowerCase());
-  requireFact(Array.isArray(tools) && tools.length === 11, 'Expected eleven tool entries');
+  requireFact(Array.isArray(tools) && tools.length === 13, 'Expected thirteen tool entries');
   for (const tool of tools) {
     requireFact(tool.id && !ids.has(tool.id), `Tool id missing or duplicated: ${tool.id}`);
     ids.add(tool.id);
@@ -219,7 +219,7 @@ export function validateKeywords(facts, html) {
   requireFact(h1.length === 1, 'H1 must occur exactly once');
   const first = visibleText(body.match(/<section class="hero"[^>]*>([^]*?)<\/section>/)?.[1] || body).split(/\s+/).slice(0, 100).join(' ');
   for (const phrase of [facts.name, 'browser use', 'Claude Code', 'tokens', 'subagent', 'fresh context']) requireFact(first.includes(phrase), `First 100 words missing ${phrase}`);
-  requireFact(visibleText(h1[0][1].replace(/<br\s*\/?>/gi, ' ').replace(/<\/span>/gi, '</span> ')) === 'Cut browser use cost 3% to 25% (about 14% across two runs). A fresh runner, bulk reads, three guards.', 'H1 must contain both approved headline lines');
+  requireFact(visibleText(h1[0][1].replace(/<br\s*\/?>/gi, ' ').replace(/<\/span>/gi, '</span> ')) === 'Cut browser use cost 24% to 49%. A fresh runner, bulk reads, three guards.', 'H1 must contain both approved headline lines');
   const title = visibleText(html.match(/<title>([^]*?)<\/title>/i)?.[1] || '');
   requireFact(title.length > 0 && title.length <= 60, 'Title must contain at most 60 characters');
   requireFact(title.includes(facts.name), 'Title must contain the package name');

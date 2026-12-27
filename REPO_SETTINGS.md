@@ -4,7 +4,7 @@ The listed security and Actions settings were read back on 2026-11-28. Other set
 
 ## Metadata
 
-Description: Cut Claude Code browser use cost 3% to 25% (about 14% in 2 runs): fresh runner subagent, bulk reads, 3 guards and a token meter. One npx command.
+Description: Cut Claude Code browser use cost 24% to 49% with OpenAI and Gemini keys: checked page answers, safe clicks, fresh runner and token meter. One npx command.
 
 Homepage: https://lean-browser-use.aunysillyme.dev
 

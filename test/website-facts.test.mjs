@@ -54,7 +54,7 @@ test('facts load package, visible proof, five FAQs, and setup rows from their so
   assert.equal(facts.version, pkg.version);
   assert.equal(facts.repository, pkg.repository.replace(/^git\+/, '').replace(/\.git$/, ''));
   assert.equal(facts.faq.length, 5);
-  assert.equal(facts.setup.length, 10);
+  assert.equal(facts.setup.length, 12);
   const readme = read('README.md');
   assert.equal(facts.faq.map(row => `### ${row.question}\n\n${row.answerMarkdown}`).join('\n\n'),
     readme.split('## Common questions\n')[1].split('\n## ')[0].trim());
@@ -133,7 +133,7 @@ test('RED SoftwareApplication excludes ratings and reviews and gates both sameAs
   assert.deepEqual(buildJsonLd(facts), {
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', '@id': facts.url + '#software',
     name: facts.name, description: facts.description, applicationCategory: 'DeveloperApplication',
-    softwareRequirements: 'Node.js >=20 and Claude Code', softwareVersion: facts.version,
+    softwareRequirements: 'Node.js >=22 and Claude Code', softwareVersion: facts.version,
     license: 'https://spdx.org/licenses/MIT.html', isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, url: facts.url,
     author: buildPersonJsonLd({ live: false }),
@@ -170,7 +170,7 @@ test('RED real command prefixes and documented flags reject planted violations',
 });
 
 test('RED keyword H1 rule rejects a planted heading and accepts both headline lines', () => {
-  assert.throws(() => validateKeywords(facts, html.replace('cost 3% to 25% (about 14% across two runs).', 'cost differently.')), /H1/);
+  assert.throws(() => validateKeywords(facts, html.replace('cost 24% to 49%.', 'cost differently.')), /H1/);
   assert.doesNotThrow(() => validateKeywords(facts, html));
 });
 
@@ -213,7 +213,7 @@ test('RED primary keyword must appear in each tool heading', () => {
 
 test('tool blocks cover every setup row, all references and installer removal with exact copy', () => {
   assert.equal(facts.tools.length, facts.setup.length + 1);
-  assert.deepEqual(facts.tools.map(tool => tool.id), ['skill', 'runner', 'brief', 'pick', 'retry', 'batch', 'reader', 'search', 'measure', 'doctor', 'installer']);
+  assert.deepEqual(facts.tools.map(tool => tool.id), ['skill', 'runner', 'brief', 'ask', 'click', 'pick', 'retry', 'batch', 'reader', 'search', 'measure', 'doctor', 'installer']);
   assert.equal(facts.tools[0].source.filter(file => file.includes('/references/')).length, 9);
   for (const tool of facts.tools) {
     const block = toolBlock(tool);
@@ -231,7 +231,7 @@ test('mock sections, README introduction, requirements, links and credits are pr
     'id="reference"', 'id="requirements"', 'id="questions"', 'id="proof"', 'id="releases"', '<footer'].map(marker => html.indexOf(marker));
   assert.ok(positions.every((value, index) => value >= 0 && (!index || value > positions[index - 1])));
   for (const line of facts.lines) assert.ok(text(documents).includes(line), line);
-  for (const required of ['Node 20 or newer', 'Claude Code', facts.repository, facts.npm,
+  for (const required of ['Node 22 or newer', 'Claude Code', facts.repository, facts.npm,
     'https://github.com/aunysillyme/lean-computer-use']) assert.ok(html.includes(required), required);
   for (const required of ['npx lean-browser-use uninstall', 'https://github.com/trycua/cua']) assert.ok(documents.includes(required), required);
   assert.match(html, /trailer/i);

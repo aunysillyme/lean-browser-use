@@ -4,7 +4,7 @@ Useful contributions include new browser tool families, guard payload fixtures, 
 
 ## Run the checks
 
-Use Node 20 or newer. The package has zero runtime dependencies, so a checkout needs no npm dependency installation.
+Use Node 22 or newer. The package has zero runtime dependencies, so a checkout needs no npm dependency installation.
 
 ```sh
 npm test
