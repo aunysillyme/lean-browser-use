@@ -69,7 +69,7 @@ export function htmlText(html, { links = false, url } = {}) {
   const blocks = /^(address|article|aside|blockquote|br|div|dl|dt|dd|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tr|td|th|ul)$/;
   const pieces = [], skipping = [], addresses = [], attribute = (token, key) => { const m = token.match(new RegExp(`\\s${key}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i')); return m?.[1] || m?.[2] || m?.[3] || ''; };
   let link;
-  for (const [token] of html.matchAll(/<!--[\s\S]*?(?:-->|$)|<\/?[a-z][a-z\d:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>|<![^>]*>|[^<]+|</gi)) {
+  for (const [token] of html.matchAll(/<!--[\s\S]*?(?:-->|$)|<\/?[a-z][a-z\d:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>|<![^>]*(?:>|$)|[^<]+|</gi)) {
     const tag = token.match(/^<(\/?)([a-z][a-z\d:-]*)/i), name = tag?.[2].toLowerCase(), closing = !!tag?.[1];
     if (skipping.length) {
       const top = skipping.at(-1);

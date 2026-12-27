@@ -7,7 +7,7 @@ import { PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { temp, cli } from './helpers.mjs';
 import { fetchPage, publicAddress, htmlText } from '../src/web/fetch.mjs';
-import { ask, contains } from '../src/web/ask.mjs';
+import { ask, contains, normalize } from '../src/web/ask.mjs';
 
 const address = parts => parts.join('.');
 const publicIP = [93, 184, 216, 34].join('.');
@@ -154,4 +154,11 @@ test('the backup reads only the pages the first reader pointed at', async t => {
   const seen = [], pages = { 'https://a.example/': 'The day is Friday. '.repeat(400), 'https://b.example/': 'Long and unrelated. '.repeat(400) };
   const result = await ask(Object.keys(pages), ['Which day?'], { env: { OPENAI_API_KEY: 'x', GEMINI_API_KEY: 'y', LBU_CACHE_DIR: temp(t) }, fetchPage: async url => ({ url, text: pages[url], file: '/x', error: null }), supported: async items => items.map(() => ({ score: seen.length > 1 ? 1 : 0, steers: false })), askJSON: async ({ prompt }) => { const sent = JSON.parse(prompt).pages.map(p => p.id); seen.push(sent); return { value: { answers: [{ id: 0, found: true, answer: 'Friday', quotes: [{ page: 0, text: 'The day is Friday.' }] }] }, input: 1, output: 1 }; } });
   assert.deepEqual(seen, [[0, 1], [0]]); assert.equal(result.rows[0].ok, true);
+});
+test('a page built to stall text matching is read in time that grows with its length', () => {
+  const started = performance.now();
+  for (const unit of ['<!', '<!--', '[', '[a](']) normalize(htmlText(unit.repeat(400_000)));
+  assert.ok(performance.now() - started < 5000);
+  assert.equal(htmlText('<!DOCTYPE html><p>One</p><!note>Two'), 'One\nTwo');
+  assert.equal(normalize('See [the page](https://example.org/a).'), 'see the page');
 });
