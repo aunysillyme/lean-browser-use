@@ -76,7 +76,10 @@ test('README quantities are backed by proof or captured program output', t => {
   assert.doesNotMatch(read('README.md'), /about half/i);
   const best = Math.round(value('paired_cost_best_saving_percent'));
   for (const m of prose.matchAll(/cost by about (\d+)%/g)) assert.equal(Number(m[1]), best, 'README headline must follow best dollar saving proof');
-  assert.ok(prose.includes(`3% to ${best}%`));
+  // The headline is the lowest and highest median cost saving across the saved ask-and-click task sets.
+  const webSavings = Object.values(JSON.parse(read('proof/web-benchmark.json')).sets).map(set => Math.round(set.percent_less.total_usd));
+  const headline = `cost ${Math.min(...webSavings)}% to ${Math.max(...webSavings)}%`;
+  for (const file of ['README.md', 'package.json', 'llms.txt', 'website/content.mjs', 'website/assets/social-preview.svg']) assert.ok(read(file).includes(headline), `${file} headline must follow the saved benchmark`);
   supported.add(best);
   const changes = [
     (value('paired_cost_usd_runner_arm') / value('paired_cost_usd_plain') - 1) * 100,
@@ -111,7 +114,7 @@ test('README quantities are backed by proof or captured program output', t => {
   assert.ok(llms.includes(`about ${Math.round(value('paired_step_ratio'))}x fewer tokens per browser step`));
   assert.ok(llms.includes(`${formatted('paired_run_tokens_plain')} tokens in the plain arm and ${formatted('paired_run_tokens_runner_arm')} in the runner arm`));
   assert.ok(llms.includes(`about ${Math.round(benchmark.derived.delta_percent)}% higher overall`));
-  assert.ok(llms.includes(`About ${best}% cheaper`));
+  assert.ok(llms.includes(`cost ${-changes[0]}% and ${-changes[1]}% less`));
   assert.ok(llms.includes(`about ${Math.round(value('paired_break_even_steps'))} browser steps is an estimate`));
   for (const m of prose.matchAll(/(?:^|[\s|(>])([0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)(?=[\s.,)|%<]|$)/gm)) assert.ok(supported.has(Number(m[1].replaceAll(',', ''))), `Unproved README quantity: ${m[1]}`);
 });
