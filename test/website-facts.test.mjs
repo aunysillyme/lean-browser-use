@@ -170,7 +170,7 @@ test('RED real command prefixes and documented flags reject planted violations',
 });
 
 test('RED keyword H1 rule rejects a planted heading and accepts both headline lines', () => {
-  assert.throws(() => validateKeywords(facts, html.replace('cost 3% to 25% (about 14% across two runs).', 'cost differently.')), /H1/);
+  assert.throws(() => validateKeywords(facts, html.replace('cost 24% to 49%.', 'cost differently.')), /H1/);
   assert.doesNotThrow(() => validateKeywords(facts, html));
 });
 

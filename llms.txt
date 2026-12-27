@@ -1,10 +1,10 @@
 # lean-browser-use
 
-> Cut Claude Code browser use cost 3% to 25% (about 14% in 2 runs): fresh runner subagent, bulk reads, 3 guards and a token meter. One npx command.
+> Cut Claude Code browser use cost 24% to 49% with OpenAI and Gemini keys: checked page answers, safe clicks, fresh runner and token meter. One npx command.
 
 Install: `npx lean-browser-use`
 
-With an OpenAI or Gemini key, `ask` and `click` cost 24% to 49% less than a plain browser across three sets of public tasks. The runner agent, measured earlier: two measured runs cost 3.15% and 25.26% less with the package at list API prices, about 14.02% less pooled. About 25% cheaper is the rounded best of those two runs on one setup. Savings vary with model, task and session size; measure your own transcripts. A browser step re-reads about 3x fewer tokens per browser step. Everything run 1 read totalled 2,657,290 tokens in the plain arm and 2,846,792 in the runner arm: about 7% higher overall. Model, task and session size affect cost. The rough token break-even of about 16 browser steps is an estimate.
+With an OpenAI and a Gemini key, `ask` and `click` cost 24% to 49% less than a plain browser across three sets of public tasks. The runner agent, measured earlier: two measured runs cost 3.15% and 25.26% less with the package at list API prices, about 14.02% less pooled. Savings vary with model, task and session size; measure your own transcripts. A browser step re-reads about 3x fewer tokens per browser step. Everything run 1 read totalled 2,657,290 tokens in the plain arm and 2,846,792 in the runner arm: about 7% higher overall. Model, task and session size affect cost. The rough token break-even of about 16 browser steps is an estimate.
 
 ## Docs
 
@@ -42,7 +42,7 @@ With an OpenAI or Gemini key, `ask` and `click` cost 24% to 49% less than a plai
 - [model-orchestrator: Model router for AI coding agents: routes routine work to cheaper models with routing rules, 8 subagents, hooks and a CLI runner](https://github.com/aunysillyme/model-orchestrator)
 - [repo-build-skill: Skill pack that teaches your AI to build, release and launch a GitHub repo: stack pick, README, AGENTS.md, llms.txt, repo SEO and AEO, trusted publishing.](https://github.com/aunysillyme/repo-build-skill)
 - [website-build-skill: A skill pack that turns your AI into an expert website builder: current research, design, code, accessibility, speed, SEO and security, alone or as a team.](https://github.com/aunysillyme/website-build-skill)
-- [lean-browser-use: Cut Claude Code browser use cost 3% to 25% (about 14% in 2 runs): fresh runner subagent, bulk reads, 3 guards and a token meter. One npx command.](https://github.com/aunysillyme/lean-browser-use/blob/main/README.md)
+- [lean-browser-use: Cut Claude Code browser use cost 24% to 49% with OpenAI and Gemini keys: checked page answers, safe clicks, fresh runner and token meter. One npx command.](https://github.com/aunysillyme/lean-browser-use/blob/main/README.md)
 - [lean-computer-use: Background Mac computer control for AI agents: desk tools, a fresh runner subagent, retry guards and a transcript token meter, installed with one command](https://github.com/aunysillyme/lean-computer-use)
 - [decompose: Task planner and wave checker for AI coding agents: splits prompts into checkable units and parallel waves, rejecting cycles and overlapping writes](https://github.com/aunysillyme-dev/aunx-decompose)
 - [aunx-skills: Ten standalone agent skills for Claude Code, Codex, Cursor and Gemini CLI: full output keeper, number guard, docs fetch ladder, rename sweep and more](https://github.com/aunysillyme-dev/aunx-skills)

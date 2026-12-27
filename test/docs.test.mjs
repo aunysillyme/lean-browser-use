@@ -44,7 +44,7 @@ test('README opening identifies who, what and next step', () => {
 test('README first-screen order, bounded fences, receipt markers and sibling row', t => {
   if (!available(t, ['README.md'])) return;
   const text = read('README.md'); assert.match(text, /^# lean-browser-use\n/);
-  assert.ok(text.includes('**Cut browser use cost 3% to 25% (about 14% across two runs) in Claude Code: run page work in a fresh runner, send it in bulk, and see your own saving.**'));
+  assert.ok(text.includes('**Cut browser use cost 24% to 49% in Claude Code: ask and click on public pages, run the rest in a fresh runner, and see your own saving.**'));
   assert.ok(text.trimEnd().split('\n').length < 350);
   const positions = ['**Cut browser use cost', 'npx lean-browser-use', '## What it does', '## What it saves', '## After you install', '## Part of a set', '## Measure your own saving', '## Common questions', '## Uninstall', '## Read next', 'For agents', '## Contributing', '## Credits', '## License'].map(s => {
     const i = text.indexOf(s); assert.ok(i >= 0, `Missing ${s}`); return i;

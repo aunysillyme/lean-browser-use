@@ -1,9 +1,9 @@
 export const content = {
   brand: 'lean-browser-use',
   eyebrow: 'BROWSER USE FOR AI AGENTS',
-  headline: 'Cut browser use cost 3% to 25% (about 14% across two runs).',
+  headline: 'Cut browser use cost 24% to 49%.',
   headlineAccent: 'A fresh runner, bulk reads, three guards.',
-  heroLede: 'lean-browser-use for Claude Code: a subagent runs browser use in a fresh context. Two measured runs cut task dollar cost by 3% and 25% (about 14% combined at list API prices). Step tokens dropped about 3x while whole-run tokens rose; measure your own setup.',
+  heroLede: 'lean-browser-use for Claude Code: ask and click handle public pages with your OpenAI and Gemini keys. Three task sets cost 24%, 39% and 49% less than a plain browser. Other browser use goes to a subagent in a fresh context: 3% and 25% less in two earlier runs, with more whole-run tokens. Measure your own setup.',
   chips: ['Fresh runner', 'Bulk reads', 'User-selected profile', 'Cleanup proof', 'MIT licensed'],
   heroActions: [{ label: 'Get started', href: '/#quickstart' }, { label: 'Explore the source', href: 'https://github.com/aunysillyme/lean-browser-use' }],
   columns: [
@@ -66,7 +66,7 @@ export const content = {
   github: 'GitHub',
   npm: 'npm',
   footer: { source: 'Source', text: 'MIT licensed.', link: 'View on GitHub', repository: 'View on GitHub' },
-  trailer: { title: 'Watch the trailer', text: 'A quick look at lean-browser-use. Silent video.', alt: 'Lean-browser-use trailer' },
+  trailer: { title: 'Watch the trailer', text: 'The saved 0.2.0 benchmark, replayed in a terminal. Silent video.', alt: 'Terminal recording of the saved 0.2.0 benchmark' },
   scene: {
     title: 'ONE BOUNDED PAGE TASK',
     label: 'ILLUSTRATIVE FLOW',
@@ -96,12 +96,12 @@ export const content = {
   docsSource: 'Read the source',
   sourceLabel: 'From',
   release: { suffix: 'not released yet', pending: 'not released yet', link: 'Full changelog', changelog: 'Full changelog', text: 'Read the changelog for the package history.' },
-  social: { name: 'lean-browser-use', description: 'Cut Claude Code browser use cost 3% to 25% (about 14% in 2 runs): fresh runner subagent, bulk reads, 3 guards and a token meter. One npx command.', alt: 'lean-browser-use: fresh runner subagent, bulk reads, guards and a token meter.' },
+  social: { name: 'lean-browser-use', description: 'Cut Claude Code browser use cost 24% to 49% with OpenAI and Gemini keys: checked page answers, safe clicks, fresh runner and token meter. One npx command.', alt: 'lean-browser-use: fresh runner subagent, bulk reads, guards and a token meter.' },
   socialAlt: 'lean-browser-use: fresh runner subagent, bulk reads, guards and a token meter.',
   discovery: { install: 'Install:', pages: 'Site pages', source: 'Package sources', readme: 'GitHub README: package overview and setup', npm: 'npm package: package metadata and installation' },
   notFound: { title: 'Page not found', text: 'Open the overview or choose a page from the documentation.', link: 'Open the overview' },
   documents: {
-    landing: { title: 'lean-browser-use | Cheaper Claude Code Browser Automation', description: 'Cut Claude Code browser use cost 3% to 25% (about 14% in 2 runs): fresh runner subagent, bulk reads, 3 guards and a token meter. One npx command.', h1: 'Cut browser use cost 3% to 25% (about 14% across two runs). A fresh runner, bulk reads, three guards.' },
+    landing: { title: 'lean-browser-use | Cheaper Claude Code Browser Automation', description: 'Cut Claude Code browser use cost 24% to 49% with OpenAI and Gemini keys: checked page answers, safe clicks, fresh runner and token meter. One npx command.', h1: 'Cut browser use cost 24% to 49%. A fresh runner, bulk reads, three guards.' },
     overview: { title: 'Overview & Token Saving Workflow | lean-browser-use', description: 'Read the lean-browser-use overview: how delegating browser steps to a fresh Claude Code subagent cuts step context ~3x and lowers API dollar cost.', h1: 'Overview' },
     how: { title: 'Packet Dispatch & Fresh Runner Flow | lean-browser-use', description: 'How lean-browser-use frames bounded page packets, batches actions in a fresh subagent context, saves field evidence and verifies tab/process cleanup.', h1: 'How it works' },
     guides: { title: 'Packet Briefs, Route Table & Guides | lean-browser-use', description: 'Focused guides for public page reads, logged-in browser runs, packet briefs, verification rules, failure recovery and cleanup proof in Claude Code.', h1: 'Guides' },

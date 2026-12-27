@@ -18,6 +18,8 @@ All notable changes to this project are documented here, following [Keep a Chang
 ### Changed
 
 - Node 22 or newer is required.
+- The headline is the measured 24% to 49% cost saving of `ask` and `click`. The runner agent keeps its earlier 3% and 25% figures.
+- The README and site show the 0.2.0 benchmark recording in place of the earlier trailer.
 - The skill is one short routing table.
 - Test files are no longer in the npm download.
 - This release includes everything listed under 0.1.5, which was not published to npm.

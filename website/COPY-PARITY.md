@@ -41,3 +41,11 @@ The meta description equals the pinned About and package description. `pins.json
 all four source strings. Builder and checker reject a changed README source, H1 opening
 clause, install command or meta description. Tests prove each failure and restoration.
 README and GitHub copy were left unchanged. This review found no incorrect README claim.
+
+For 0.2.0, reviewed 2026-12-26:
+
+| Message point | README | Site | Verdict |
+| --- | --- | --- | --- |
+| Lead | Cut browser use cost 24% to 49% in Claude Code | H1: Cut browser use cost 24% to 49%. | Match; `web_` proof rows support both ends |
+| Keys | Measured with an OpenAI and a Gemini key | Hero and meta description name both keys | Match |
+| Runner agent | 3% and 25% less in two earlier runs, used with no key | Hero keeps the same two figures and the whole-run token rise | Match |

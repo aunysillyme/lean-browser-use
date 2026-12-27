@@ -122,7 +122,7 @@ function modePolicy(dir, live) {
     assert.ok(sections.length);
     for (const section of sections) assert.match(section, /\[[^\]]+\]\(https:\/\//);
     assert.ok(llms.indexOf(origin + '/docs/overview/') < llms.indexOf('https://github.com/'));
-    assert.ok(read(dir, 'llms-full.txt').includes('Cut browser use cost 3% to 25% (about 14% across two runs).'));
+    assert.ok(read(dir, 'llms-full.txt').includes('Cut browser use cost 24% to 49%.'));
     assert.ok(read(dir, 'llms-full.txt').includes('How'));
   } else {
     assert.match(read(dir, 'robots.txt'), /^Disallow: \/$/m);
@@ -285,9 +285,9 @@ test('RED hero has approved headline and visible keywords, with the prohibited h
     const hero = value.match(/<section\b[^>]*class="[^"]*hero[^]*?<\/section>/)?.[0] || '';
     for (const phrase of ['browser use', 'Claude Code', 'tokens', 'subagent', 'fresh context']) assert.ok(text(hero).includes(phrase), phrase);
     for (const heading of value.matchAll(/<h[1-6]\b[^>]*>([^]*?)<\/h[1-6]>/g)) assert.doesNotMatch(text(heading[1]), /your agent keeps working/i);
-    assert.match(text(hero), /Cut browser use cost 3% to 25% \(about 14% across two runs\)\. A fresh runner, bulk reads, three guards\./);
+    assert.match(text(hero), /Cut browser use cost 24% to 49%\. A fresh runner, bulk reads, three guards\./);
   };
-  assert.throws(() => check(html.replace('Cut browser use cost 3% to 25% (about 14% across two runs).', 'Your agent keeps working')));
+  assert.throws(() => check(html.replace('Cut browser use cost 24% to 49%.', 'Your agent keeps working')));
   check(html);
 });
 
